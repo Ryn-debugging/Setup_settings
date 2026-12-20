@@ -45,6 +45,7 @@ interface ExplodedPartSpec {
   convergeX: number;
   convergeY: number;
   imgClass: string;
+  align: 'left' | 'right';
 }
 
 const EXPLODED_PARTS: ExplodedPartSpec[] = [
@@ -56,10 +57,11 @@ const EXPLODED_PARTS: ExplodedPartSpec[] = [
     image: '/images/part-gpu.jpg',
     floatClass: 'animate-float-a',
     parallaxFactor: 22,
-    positionClass: 'left-[-4%] sm:left-[0%] lg:left-[0%] top-[0%] w-[145px] sm:w-[190px] lg:w-[220px]',
-    convergeX: 115,
+    positionClass: 'left-[-4%] sm:left-[0%] lg:left-[1%] top-[2%] w-[155px] sm:w-[210px] lg:w-[250px]',
+    convergeX: 120,
     convergeY: 55,
     imgClass: 'aspect-[4/3] object-cover',
+    align: 'left',
   },
   {
     id: 'cpu',
@@ -69,10 +71,11 @@ const EXPLODED_PARTS: ExplodedPartSpec[] = [
     image: '/images/part-cpu.jpg',
     floatClass: 'animate-float-b',
     parallaxFactor: 28,
-    positionClass: 'right-[-2%] sm:right-[2%] lg:right-[3%] top-[0%] w-[115px] sm:w-[140px] lg:w-[155px]',
-    convergeX: -95,
+    positionClass: 'right-[-2%] sm:right-[2%] lg:right-[4%] top-[2%] w-[120px] sm:w-[155px] lg:w-[175px]',
+    convergeX: -100,
     convergeY: 65,
     imgClass: 'aspect-square object-cover',
+    align: 'right',
   },
   {
     id: 'ram',
@@ -82,10 +85,11 @@ const EXPLODED_PARTS: ExplodedPartSpec[] = [
     image: '/images/part-ram.jpg',
     floatClass: 'animate-float-b',
     parallaxFactor: 18,
-    positionClass: 'left-[-2%] sm:left-[2%] lg:left-[5%] bottom-[0%] w-[135px] sm:w-[175px] lg:w-[195px]',
-    convergeX: 90,
+    positionClass: 'left-[-2%] sm:left-[2%] lg:left-[5%] bottom-[2%] w-[145px] sm:w-[185px] lg:w-[215px]',
+    convergeX: 95,
     convergeY: -55,
     imgClass: 'aspect-[4/3] object-cover',
+    align: 'left',
   },
   {
     id: 'cooler',
@@ -95,10 +99,11 @@ const EXPLODED_PARTS: ExplodedPartSpec[] = [
     image: '/images/part-cooler.jpg',
     floatClass: 'animate-float-a',
     parallaxFactor: 24,
-    positionClass: 'right-[-3%] sm:right-[0%] lg:right-[1%] bottom-[0%] w-[125px] sm:w-[155px] lg:w-[185px]',
-    convergeX: -100,
+    positionClass: 'right-[-3%] sm:right-[1%] lg:right-[2%] bottom-[2%] w-[130px] sm:w-[165px] lg:w-[195px]',
+    convergeX: -105,
     convergeY: -50,
     imgClass: 'aspect-square object-cover',
+    align: 'right',
   },
 ];
 
@@ -187,7 +192,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
 
   // Lightweight GPU-accelerated motion states
   const [mouse, setMouse] = useState({ x: 0, y: 0 });
-  const [heroProgress, setHeroProgress] = useState(0); // 0 = exploded, 1 = assembled
+  const [heroProgress, setHeroProgress] = useState(0);
   const [scrollPct, setScrollPct] = useState(0);
   const [activeSection, setActiveSection] = useState('hero');
 
@@ -208,7 +213,6 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
         const p = Math.min(1, Math.max(0, y / (heroHeight * 0.8)));
         setHeroProgress(p);
 
-        // Determine active section for the vertical drafting ruler
         for (let i = SECTION_LINKS.length - 1; i >= 0; i--) {
           const el = document.getElementById(SECTION_LINKS[i].id);
           if (el) {
@@ -274,16 +278,16 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
   const activeOrbit =
     ORBITAL_FEATURES.find((f) => f.id === activeOrbitId) || ORBITAL_FEATURES[0];
 
-  const assembleFactor = 1 - heroProgress; // 1 = exploded apart, 0 = pulled into tower
+  const assembleFactor = 1 - heroProgress;
 
   return (
-    <div className="relative overflow-x-clip">
-      {/* ArtCraft-inspired Fixed Vertical Drafting Scroll Ruler */}
+    <div className="relative overflow-x-clip bg-[#08090C] text-[#F2F1EE]">
+      {/* Fixed Vertical Drafting Scroll Ruler */}
       <aside
         aria-label="Navigasi Scroll"
-        className="pointer-events-none fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex mix-blend-difference text-[#F2F1EE]"
+        className="pointer-events-none fixed right-4 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-end gap-3 xl:flex text-[#F2F1EE]"
       >
-        <div className="font-mono text-[10px] font-semibold tracking-[0.18em] opacity-90">
+        <div className="font-mono text-[10px] font-semibold tracking-[0.18em] text-[#F2F1EE]/80">
           {String(scrollPct).padStart(3, '0')}%
         </div>
 
@@ -291,8 +295,8 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
           {Array.from({ length: 13 }).map((_, idx) => (
             <span
               key={idx}
-              className={`block h-px bg-current transition-opacity ${
-                idx % 4 === 0 ? 'w-4 opacity-80' : 'w-2 opacity-35'
+              className={`block h-px bg-[#F2F1EE] transition-opacity ${
+                idx % 4 === 0 ? 'w-4 opacity-70' : 'w-2 opacity-25'
               }`}
             />
           ))}
@@ -311,8 +315,8 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                 href={`#${s.id}`}
                 className={`font-mono text-[10px] tracking-[0.16em] transition-all ${
                   isActive
-                    ? 'font-bold text-white opacity-100 -translate-x-1'
-                    : 'opacity-45 hover:opacity-85'
+                    ? 'font-bold text-[#2D81FF] opacity-100 -translate-x-1'
+                    : 'text-[#F2F1EE]/40 hover:text-[#F2F1EE]/85'
                 }`}
               >
                 {s.label}
@@ -323,37 +327,34 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
       </aside>
 
       {/* =================================================================
-          BAND 1 — DARK OBSIDIAN (#08090C): EXPLODED VIEW HERO
-          Lucerra atmospheric cinema + ArtCraft orbital drafting rings
+          BAND 1 — SEAMLESS EXPLODED VIEW HERO (#08090C)
+          Radial-masked hardware floating freely in orbital drafting space
           ================================================================= */}
       <section
         id="hero"
         ref={heroRef}
-        className="relative min-h-[calc(100svh-4rem)] bg-[#08090C] text-[#F2F1EE] border-b border-white/[0.08] flex flex-col justify-between"
+        className="relative min-h-[calc(100svh-3.5rem)] bg-[#08090C] border-b border-white/[0.08] flex flex-col justify-between"
       >
-        {/* Subtle concentric orbital drafting rings */}
+        {/* Subtle concentric orbital rings & studio radial light */}
         <div className="pointer-events-none absolute inset-0 overflow-hidden">
-          <div className="absolute left-1/2 top-1/2 h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.06]" />
-          <div className="absolute left-1/2 top-1/2 h-[960px] w-[960px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/[0.05] animate-orbit-slow" />
-          <div className="absolute left-1/2 top-1/2 h-[1280px] w-[1280px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.03]" />
-          {/* Radial studio vignette */}
+          <div className="absolute left-1/2 top-[56%] h-[560px] w-[560px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.055]" />
+          <div className="absolute left-1/2 top-[56%] h-[880px] w-[880px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-white/[0.045] animate-orbit-slow" />
+          <div className="absolute left-1/2 top-[56%] h-[1180px] w-[1180px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.025]" />
           <div
             className="absolute inset-0"
             style={{
               background:
-                'radial-gradient(ellipse 55% 45% at 50% 48%, rgba(45, 129, 255, 0.11), transparent 70%)',
+                'radial-gradient(ellipse 52% 48% at 50% 58%, rgba(45, 129, 255, 0.13), transparent 70%)',
             }}
           />
         </div>
 
         {/* Hero Main Content */}
         <div className="relative z-10 mx-auto w-full max-w-7xl flex-1 px-4 pt-12 pb-8 sm:px-6 lg:px-8 flex flex-col items-center justify-center text-center">
-          {/* Lucerra-inspired tracked monospace wordmark */}
-          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#F2F1EE]/65">
-            RakitPC.id — Hardware Blueprint Engine
+          <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.26em] text-[#74AAFF]">
+            00 / Hardware Blueprint Engine
           </div>
 
-          {/* ArtCraft Archivo + Instrument Serif Italic display headline */}
           <h1 className="font-archivo mt-4 max-w-4xl text-4xl font-bold leading-[1.03] tracking-tight text-[#F2F1EE] sm:text-6xl lg:text-[68px]">
             Rakit PC{' '}
             <span className="font-editorial italic font-normal text-[#2D81FF] tracking-normal">
@@ -362,12 +363,12 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             beli.
           </h1>
 
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#F2F1EE]/65 sm:text-base">
-            Platform simulasi perakitan komputer dengan validasi kompatibilitas otomatis,
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-[#F2F1EE]/60 sm:text-base">
+            Simulasi perakitan PC presisi dengan validasi kompatibilitas otomatis,
             dimensi fisik milimeter, kalkulator bottleneck, dan estimasi FPS real-time.
           </p>
 
-          {/* Sharp architectural CTAs (ArtCraft style) */}
+          {/* Cohesive Architectural CTAs */}
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/builder"
@@ -383,43 +384,80 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
               type="button"
               id="hero-cta-auto-build"
               onClick={() => setAutoBuildOpen(true)}
-              className="inline-flex items-center gap-2.5 border border-white/20 bg-white/[0.02] px-6 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F2F1EE] transition-all hover:border-[#2D81FF] hover:text-[#74AAFF] cursor-pointer"
+              className="inline-flex items-center gap-2.5 border border-white/[0.18] bg-white/[0.02] px-6 py-3.5 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F2F1EE] transition-all hover:border-[#2D81FF] hover:text-[#74AAFF] cursor-pointer"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#2D81FF]" />
               <span>Auto-Build Budget</span>
             </button>
           </div>
 
-          {/* Interactive Exploded View Hardware Stage */}
-          <div className="relative mt-10 w-full max-w-6xl min-h-[380px] sm:min-h-[440px] lg:min-h-[500px] flex items-center justify-center">
-            {/* Central PC Tower Core */}
+          {/* Seamless Floating Exploded View Stage */}
+          <div className="relative mt-8 w-full max-w-6xl min-h-[380px] sm:min-h-[450px] lg:min-h-[500px] flex items-center justify-center">
+            {/* Hairline blueprint leader lines connecting floating parts to core */}
+            <svg
+              className="pointer-events-none hidden lg:block absolute inset-0 h-full w-full"
+              viewBox="0 0 1152 500"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M250 110 L380 185 L430 185"
+                stroke="rgba(116,170,255,0.28)"
+                strokeWidth="1"
+                strokeDasharray="3 4"
+              />
+              <circle cx="430" cy="185" r="2.5" fill="#2D81FF" />
+
+              <path
+                d="M920 110 L785 185 L725 185"
+                stroke="rgba(116,170,255,0.28)"
+                strokeWidth="1"
+                strokeDasharray="3 4"
+              />
+              <circle cx="725" cy="185" r="2.5" fill="#2D81FF" />
+
+              <path
+                d="M265 385 L395 310 L435 310"
+                stroke="rgba(116,170,255,0.28)"
+                strokeWidth="1"
+                strokeDasharray="3 4"
+              />
+              <circle cx="435" cy="310" r="2.5" fill="#2D81FF" />
+
+              <path
+                d="M915 385 L780 310 L720 310"
+                stroke="rgba(116,170,255,0.28)"
+                strokeWidth="1"
+                strokeDasharray="3 4"
+              />
+              <circle cx="720" cy="310" r="2.5" fill="#2D81FF" />
+            </svg>
+
+            {/* Central PC Tower Core (seamlessly blended with radial edge fade) */}
             <div
-              className="relative z-10 w-[230px] sm:w-[320px] lg:w-[390px] transition-transform duration-200 ease-out"
+              className="relative z-10 w-[250px] sm:w-[340px] lg:w-[440px] transition-transform duration-200 ease-out"
               style={{
                 transform: `translate3d(${mouse.x * -10}px, ${mouse.y * -8}px, 0) scale(${
                   1 + heroProgress * 0.06
                 })`,
               }}
             >
-              <div className="relative overflow-hidden border border-white/[0.12] bg-[#06070A] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.9)]">
-                <img
-                  src="/images/hero-pc-rig.jpg"
-                  alt="RakitPC.id Custom Rig Core"
-                  className="aspect-[4/3] w-full object-cover opacity-95"
-                />
-                <div className="absolute inset-x-0 bottom-0 flex items-center justify-between border-t border-white/[0.08] bg-[#08090C]/85 px-3 py-2 backdrop-blur-sm">
-                  <span className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F1EE]/80">
-                    CORE CHASSIS
-                  </span>
-                  <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-400">
-                    <CheckCircle2 className="h-3 w-3" />
-                    100% FIT
-                  </span>
-                </div>
+              <img
+                src="/images/hero-pc-rig.jpg"
+                alt="RakitPC.id Custom Rig Core"
+                className="hardware-cutout-core aspect-[4/3] w-full object-cover mix-blend-lighten opacity-95"
+              />
+              <div className="mt-1 flex items-center justify-center gap-3 font-mono text-[10px] uppercase tracking-[0.18em]">
+                <span className="text-[#F2F1EE]/50">CORE CHASSIS</span>
+                <span className="text-white/20">•</span>
+                <span className="inline-flex items-center gap-1 font-semibold text-emerald-400">
+                  <CheckCircle2 className="h-3 w-3" />
+                  100% FIT
+                </span>
               </div>
             </div>
 
-            {/* 4 Exploded Floating Studio Hardware Parts (GPU, CPU, RAM, Cooler) */}
+            {/* 4 Seamless Floating Studio Hardware Parts (ZERO boxy frames!) */}
             {EXPLODED_PARTS.map((part) => {
               const tx =
                 mouse.x * part.parallaxFactor * assembleFactor +
@@ -438,19 +476,23 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                   }}
                 >
                   <div className={`${part.floatClass} group-hover:[animation-play-state:paused]`}>
-                    <div className="relative overflow-hidden border border-white/[0.12] bg-[#08090C] transition-all duration-300 group-hover:border-[#2D81FF]/80 group-hover:shadow-[0_0_32px_rgba(45,129,255,0.28)]">
+                    <div className="relative transition-transform duration-500 group-hover:scale-105">
                       <img
                         src={part.image}
                         alt={part.label}
-                        className={`w-full ${part.imgClass} mix-blend-lighten transition-transform duration-500 group-hover:scale-105`}
+                        className={`w-full ${part.imgClass} hardware-cutout mix-blend-lighten`}
                       />
                     </div>
-                    {/* Minimal blueprint coordinate label */}
-                    <div className="mt-1.5 flex items-center justify-between gap-2 px-0.5 text-left">
+                    {/* Floating blueprint coordinate annotation */}
+                    <div
+                      className={`mt-1 flex items-center gap-2 px-1 ${
+                        part.align === 'right' ? 'justify-end text-right' : 'justify-start text-left'
+                      }`}
+                    >
                       <span className="whitespace-nowrap shrink-0 font-mono text-[10px] font-semibold tracking-[0.14em] text-[#74AAFF]">
                         {part.code}
                       </span>
-                      <span className="hidden sm:inline font-mono text-[10px] text-[#F2F1EE]/50 truncate">
+                      <span className="hidden sm:inline font-mono text-[10px] text-[#F2F1EE]/45 truncate">
                         {part.label}
                       </span>
                     </div>
@@ -460,19 +502,19 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             })}
           </div>
 
-          {/* Lucerra Concentric Hotspot Cue */}
+          {/* Concentric Pulsing Scroll Cue */}
           <a
             href="#builds"
-            className="group relative mt-6 inline-flex flex-col items-center gap-2 focus:outline-none"
+            className="group relative mt-4 inline-flex flex-col items-center gap-2 focus:outline-none"
             aria-label="Scroll ke Preset Rakitan"
           >
-            <div className="relative flex h-11 w-11 items-center justify-center">
+            <div className="relative flex h-10 w-10 items-center justify-center">
               <span className="absolute inset-0 rounded-full border border-[#2D81FF]/60 animate-pulse-ring" />
-              <span className="relative flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-[#08090C] text-[#F2F1EE] transition-colors group-hover:border-[#2D81FF] group-hover:text-[#74AAFF]">
+              <span className="relative flex h-8 w-8 items-center justify-center rounded-full border border-white/20 bg-[#08090C] text-[#F2F1EE] transition-colors group-hover:border-[#2D81FF] group-hover:text-[#74AAFF]">
                 <ArrowRight className="h-3.5 w-3.5 rotate-90" />
               </span>
             </div>
-            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F1EE]/50 group-hover:text-[#F2F1EE]">
+            <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#F2F1EE]/45 group-hover:text-[#F2F1EE]">
               Scroll untuk menyatukan
             </span>
           </a>
@@ -480,37 +522,36 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
 
         {/* Bottom Architectural Mono Trust Strip */}
         <div className="relative z-10 border-t border-white/[0.08] bg-[#08090C]/90">
-          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F1EE]/55 sm:px-6 lg:px-8">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F1EE]/50 sm:px-6 lg:px-8">
             <span>{catalog.length}+ KOMPONEN TERKURASI</span>
-            <span className="hidden sm:inline">•</span>
+            <span className="hidden sm:inline text-white/20">•</span>
             <span>7 LAPIS VALIDASI TEKNIS &amp; MM</span>
-            <span className="hidden md:inline">•</span>
+            <span className="hidden md:inline text-white/20">•</span>
             <span>ESTIMASI FPS 6 GAME</span>
-            <span className="hidden lg:inline">•</span>
+            <span className="hidden lg:inline text-white/20">•</span>
             <span>EKSPOR PNG, PDF &amp; SHARE LINK</span>
           </div>
         </div>
       </section>
 
       {/* =================================================================
-          BAND 2 — WARM DRAFTING PAPER (#F2F1EE): SCROLL POLARITY SHIFT
-          Lucerra editorial restraint + ArtCraft 1px hairline grid
-          + Zero-Gravity Preset Cards (pause & glow cobalt on hover)
+          BAND 2 — COHESIVE BLUEPRINT DRAFTING GRID (#0E1219)
+          No jarring white flash — seamless architectural continuation
           ================================================================= */}
       <section
         id="builds"
-        className="relative bg-[#F2F1EE] text-[#101014] border-b border-[#101014]/15 py-20 sm:py-28"
+        className="blueprint-surface relative border-b border-white/[0.08] py-20 sm:py-28"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Editorial Section Header */}
-          <div className="grid grid-cols-1 gap-8 border-b border-[#101014]/15 pb-12 lg:grid-cols-12 lg:items-end">
+          <div className="grid grid-cols-1 gap-8 border-b border-white/[0.1] pb-12 lg:grid-cols-12 lg:items-end">
             <div className="lg:col-span-7">
-              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#1659C4]">
+              <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.2em] text-[#74AAFF]">
                 01 / Quick Start Builds
               </div>
-              <h2 className="font-archivo mt-3 text-3xl font-bold leading-[1.06] tracking-tight text-[#101014] sm:text-5xl">
+              <h2 className="font-archivo mt-3 text-3xl font-bold leading-[1.06] tracking-tight text-[#F2F1EE] sm:text-5xl">
                 Konfigurasi{' '}
-                <span className="font-editorial italic font-normal text-[#1659C4]">
+                <span className="font-editorial italic font-normal text-[#2D81FF]">
                   terkurasi
                 </span>
                 , siap clone.
@@ -518,7 +559,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             </div>
 
             <div className="lg:col-span-5 space-y-4">
-              <p className="text-sm leading-relaxed text-[#101014]/65">
+              <p className="text-sm leading-relaxed text-[#F2F1EE]/60">
                 Setiap preset sudah melewati validasi socket, DDR, dimensi casing (mm), serta
                 margin daya PSU. Pilih sebagai titik awal lalu ubah komponennya di Workspace
                 Simulasi.
@@ -543,8 +584,8 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                       onClick={() => setPresetFilter(filterVal)}
                       className={`border px-3 py-1.5 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] transition-all cursor-pointer ${
                         active
-                          ? 'border-[#101014] bg-[#101014] text-[#F2F1EE]'
-                          : 'border-[#101014]/20 bg-transparent text-[#101014]/70 hover:border-[#101014] hover:text-[#101014]'
+                          ? 'border-[#2D81FF] bg-[#2D81FF] text-white'
+                          : 'border-white/[0.14] bg-white/[0.02] text-[#F2F1EE]/65 hover:border-white/40 hover:text-[#F2F1EE]'
                       }`}
                     >
                       {filterVal === 'ALL'
@@ -559,8 +600,8 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             </div>
           </div>
 
-          {/* 3-Step Hairline Blueprint Strip (ArtCraft style) */}
-          <div className="grid grid-cols-1 divide-y divide-[#101014]/15 border-b border-[#101014]/15 md:grid-cols-3 md:divide-x md:divide-y-0">
+          {/* 3-Step Hairline Blueprint Strip */}
+          <div className="grid grid-cols-1 divide-y divide-white/[0.08] border-b border-white/[0.08] md:grid-cols-3 md:divide-x md:divide-y-0">
             {[
               {
                 num: '01',
@@ -579,20 +620,20 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
               },
             ].map((step) => (
               <div key={step.num} className="py-7 md:px-7 first:md:pl-0 last:md:pr-0">
-                <div className="font-mono text-[11px] font-bold tracking-[0.16em] text-[#1659C4]">
+                <div className="font-mono text-[11px] font-bold tracking-[0.16em] text-[#74AAFF]">
                   STEP {step.num}
                 </div>
-                <h3 className="font-archivo mt-2 text-base font-bold text-[#101014]">
+                <h3 className="font-archivo mt-2 text-base font-bold text-[#F2F1EE]">
                   {step.title}
                 </h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-[#101014]/65">
+                <p className="mt-1.5 text-xs leading-relaxed text-[#F2F1EE]/55">
                   {step.desc}
                 </p>
               </div>
             ))}
           </div>
 
-          {/* Zero-Gravity Preset Grid (subtle staggered float, pauses on hover) */}
+          {/* Zero-Gravity Preset Grid */}
           <div className="mt-12 grid grid-cols-1 gap-6 md:grid-cols-2">
             {visiblePresets.map(
               (
@@ -605,49 +646,49 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                 return (
                   <article
                     key={preset.slug}
-                    className="zero-gravity-card flex flex-col justify-between border border-[#101014]/15 bg-[#FAF9F7] p-6 sm:p-7"
+                    className="zero-gravity-card flex flex-col justify-between border border-white/[0.11] bg-[#0B0E14]/95 p-6 sm:p-7 backdrop-blur-sm"
                     style={{ animationDelay: `${index * 0.9}s` }}
                   >
                     <div>
-                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#101014]/10 pb-3.5">
-                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#1659C4]">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
+                        <span className="font-mono text-[11px] font-bold uppercase tracking-[0.14em] text-[#74AAFF]">
                           {String(index + 1).padStart(2, '0')} / {preset.badge}
                         </span>
-                        <span className="font-mono text-[11px] text-[#101014]/55">
+                        <span className="font-mono text-[11px] text-[#F2F1EE]/45">
                           {preset.useCase} • {totalWatt}W
                         </span>
                       </div>
 
-                      <h3 className="font-archivo mt-4 text-2xl font-bold tracking-tight text-[#101014]">
+                      <h3 className="font-archivo mt-4 text-2xl font-bold tracking-tight text-[#F2F1EE]">
                         {preset.title}
                       </h3>
-                      <p className="mt-1.5 text-xs leading-relaxed text-[#101014]/65">
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#F2F1EE]/55">
                         {preset.subtitle}
                       </p>
 
                       {/* Minimal FPS & Bottleneck Telemetry Row */}
-                      <div className="mt-5 grid grid-cols-3 divide-x divide-[#101014]/12 border border-[#101014]/12 bg-[#F2F1EE]/80 text-left">
+                      <div className="mt-5 grid grid-cols-3 divide-x divide-white/[0.08] border border-white/[0.08] bg-[#080A0F] text-left">
                         <div className="p-2.5">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                             Valorant
                           </div>
-                          <div className="mt-0.5 font-mono text-xs font-bold text-[#101014]">
+                          <div className="mt-0.5 font-mono text-xs font-bold text-[#F2F1EE]">
                             ~{valFps?.fps || '—'} FPS
                           </div>
                         </div>
                         <div className="p-2.5">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                             Cyberpunk
                           </div>
-                          <div className="mt-0.5 font-mono text-xs font-bold text-[#1659C4]">
+                          <div className="mt-0.5 font-mono text-xs font-bold text-[#74AAFF]">
                             ~{cpFps?.fps || '—'} FPS
                           </div>
                         </div>
                         <div className="p-2.5">
-                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                          <div className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                             Bottleneck
                           </div>
-                          <div className="mt-0.5 font-mono text-xs font-bold text-emerald-700">
+                          <div className="mt-0.5 font-mono text-xs font-bold text-emerald-400">
                             {bottleneck.percentage}%
                           </div>
                         </div>
@@ -655,27 +696,27 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
 
                       {/* Core Spec Lines */}
                       <dl className="mt-5 space-y-2 text-xs">
-                        <div className="flex items-center justify-between gap-4 border-b border-[#101014]/8 pb-2">
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                        <div className="flex items-center justify-between gap-4 border-b border-white/[0.06] pb-2">
+                          <dt className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                             CPU
                           </dt>
-                          <dd className="truncate font-semibold text-[#101014]">
+                          <dd className="truncate font-semibold text-[#F2F1EE]/90">
                             {selections.CPU?.component.name}
                           </dd>
                         </div>
-                        <div className="flex items-center justify-between gap-4 border-b border-[#101014]/8 pb-2">
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                        <div className="flex items-center justify-between gap-4 border-b border-white/[0.06] pb-2">
+                          <dt className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                             GPU
                           </dt>
-                          <dd className="truncate font-semibold text-[#101014]">
+                          <dd className="truncate font-semibold text-[#F2F1EE]/90">
                             {selections.GPU?.component.name}
                           </dd>
                         </div>
                         <div className="flex items-center justify-between gap-4">
-                          <dt className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                          <dt className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                             Platform
                           </dt>
-                          <dd className="truncate font-mono text-[11px] text-[#101014]/75">
+                          <dd className="truncate font-mono text-[11px] text-[#F2F1EE]/65">
                             {selections.Motherboard?.component.specs.chipset} •{' '}
                             {selections.RAM?.component.specs.capacity_gb}GB{' '}
                             {selections.RAM?.component.specs.ddr_type} •{' '}
@@ -686,14 +727,14 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                     </div>
 
                     {/* Card Footer */}
-                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#101014]/15 pt-4">
+                    <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.09] pt-4">
                       <div>
-                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#101014]/50">
+                        <div className="font-mono text-[10px] uppercase tracking-wider text-[#F2F1EE]/45">
                           Estimasi Harga
                         </div>
-                        <div className="font-mono text-lg font-bold text-[#101014]">
+                        <div className="font-mono text-lg font-bold text-[#F2F1EE]">
                           {formatIDR(totalPrice)}
-                          <span className="ml-1.5 text-xs font-normal text-[#101014]/50">
+                          <span className="ml-1.5 text-xs font-normal text-[#F2F1EE]/45">
                             ({formatCompactIDR(totalPrice)})
                           </span>
                         </div>
@@ -703,7 +744,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                         <Link
                           href={`/build/${preset.slug}`}
                           prefetch={false}
-                          className="sweep-link whitespace-nowrap shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#101014]/75 hover:text-[#1659C4]"
+                          className="sweep-link whitespace-nowrap shrink-0 font-mono text-[11px] font-semibold uppercase tracking-[0.12em] text-[#F2F1EE]/70 hover:text-[#74AAFF]"
                         >
                           <span>Detail</span>
                           <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
@@ -711,7 +752,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                         <button
                           type="button"
                           onClick={() => handleLoadPreset(preset)}
-                          className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 bg-[#101014] px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#F2F1EE] transition-colors hover:bg-[#2D81FF] cursor-pointer"
+                          className="whitespace-nowrap shrink-0 inline-flex items-center gap-1.5 bg-[#F2F1EE] px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#08090C] transition-colors hover:bg-[#2D81FF] hover:text-white cursor-pointer"
                         >
                           <span>Clone &amp; Edit</span>
                           <ArrowRight className="h-3.5 w-3.5 shrink-0" />
@@ -727,7 +768,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
           <div className="mt-10 flex justify-center">
             <Link
               href="/catalog"
-              className="sweep-link font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#101014] hover:text-[#1659C4]"
+              className="sweep-link font-mono text-xs font-semibold uppercase tracking-[0.16em] text-[#F2F1EE]/80 hover:text-[#74AAFF]"
             >
               <span>Jelajahi Seluruh {catalog.length}+ Komponen</span>
               <ArrowUpRight className="h-4 w-4" />
@@ -737,12 +778,11 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
       </section>
 
       {/* =================================================================
-          BAND 3 — BACK TO DARK OBSIDIAN (#08090C): ORBITAL HARDWARE
-          Central PC gravity core surrounded by interactive telemetry nodes
+          BAND 3 — ORBITAL ANALYTICS (#08090C)
           ================================================================= */}
       <section
         id="orbit"
-        className="relative bg-[#08090C] text-[#F2F1EE] py-24 sm:py-32 border-b border-white/[0.08]"
+        className="relative bg-[#08090C] py-24 sm:py-32 border-b border-white/[0.08]"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="mx-auto max-w-2xl text-center">
@@ -756,29 +796,27 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
               </span>{' '}
               dalam satu pusat.
             </h2>
-            <p className="mt-3 text-sm leading-relaxed text-[#F2F1EE]/60">
+            <p className="mt-3 text-sm leading-relaxed text-[#F2F1EE]/55">
               Arahkan kursor atau klik salah satu node telemetri di orbit untuk melihat cara
               RakitPC.id memvalidasi setiap perakitan.
             </p>
           </div>
 
-          {/* Orbital Hardware Stage */}
           <div className="relative mx-auto mt-14 max-w-5xl">
-            {/* Desktop Orbital Canvas */}
             <div className="relative flex flex-col items-center justify-center lg:min-h-[500px]">
               {/* Concentric dashed orbit rings */}
-              <div className="pointer-events-none hidden lg:block absolute left-1/2 top-1/2 h-[330px] w-[330px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.08]" />
+              <div className="pointer-events-none hidden lg:block absolute left-1/2 top-1/2 h-[330px] w-[330px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.07]" />
               <div className="pointer-events-none hidden lg:block absolute left-1/2 top-1/2 h-[470px] w-[760px] -translate-x-1/2 -translate-y-1/2 rounded-[50%] border border-dashed border-white/[0.1]" />
 
-              {/* Gravity Core: PC Rig */}
-              <div className="relative z-10 w-[230px] sm:w-[270px] border border-white/[0.12] bg-[#06070A] shadow-[0_0_80px_-20px_rgba(45,129,255,0.3)]">
+              {/* Seamless Radial-Masked Gravity Core */}
+              <div className="relative z-10 w-[250px] sm:w-[300px] text-center">
                 <img
                   src="/images/hero-pc-rig.jpg"
                   alt="RakitPC.id Orbital Gravity Core"
-                  className="aspect-[4/3] w-full object-cover opacity-90"
+                  className="hardware-cutout-core aspect-[4/3] w-full object-cover mix-blend-lighten opacity-95"
                 />
-                <div className="border-t border-white/[0.08] bg-[#08090C]/90 px-3 py-2 text-center font-mono text-[10px] uppercase tracking-[0.16em] text-[#74AAFF]">
-                  GRAVITY CORE • {activeOrbit.title.toUpperCase()}
+                <div className="mt-1 font-mono text-[10px] uppercase tracking-[0.18em] text-[#74AAFF]">
+                  CORE • {activeOrbit.title.toUpperCase()}
                 </div>
               </div>
 
@@ -797,12 +835,12 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                       className={`lg:absolute lg:z-20 ${feat.positionClass} flex items-center gap-3 border px-3.5 py-2.5 text-left transition-all duration-200 cursor-pointer ${
                         active
                           ? 'border-[#2D81FF] bg-[#0D1628] text-white shadow-[0_0_24px_rgba(45,129,255,0.28)]'
-                          : 'border-white/[0.12] bg-[#0B0D12]/90 text-[#F2F1EE]/75 hover:border-white/35 hover:text-white'
+                          : 'border-white/[0.11] bg-[#0B0D12]/90 text-[#F2F1EE]/75 hover:border-white/35 hover:text-white'
                       }`}
                     >
                       <Icon
                         className={`h-4 w-4 shrink-0 ${
-                          active ? 'text-[#2D81FF]' : 'text-[#F2F1EE]/55'
+                          active ? 'text-[#2D81FF]' : 'text-[#F2F1EE]/50'
                         }`}
                       />
                       <div className="min-w-0">
@@ -820,7 +858,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             </div>
 
             {/* Active Node Detail Readout */}
-            <div className="mt-10 mx-auto max-w-2xl border border-white/[0.1] bg-white/[0.02] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+            <div className="mt-10 mx-auto max-w-2xl border border-white/[0.1] bg-[#0C0F16] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div>
                 <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#74AAFF]">
                   {activeOrbit.code} / {activeOrbit.metric}
@@ -828,13 +866,13 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
                 <h3 className="font-archivo mt-1 text-lg font-bold text-[#F2F1EE]">
                   {activeOrbit.title}
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-[#F2F1EE]/65">
+                <p className="mt-1 text-xs leading-relaxed text-[#F2F1EE]/60">
                   {activeOrbit.desc}
                 </p>
               </div>
               <Link
                 href="/builder"
-                className="shrink-0 inline-flex items-center gap-2 border border-white/20 px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#F2F1EE] transition-colors hover:border-[#2D81FF] hover:bg-[#2D81FF] hover:text-white"
+                className="shrink-0 whitespace-nowrap inline-flex items-center gap-2 border border-white/[0.18] px-4 py-2.5 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#F2F1EE] transition-colors hover:border-[#2D81FF] hover:bg-[#2D81FF] hover:text-white"
               >
                 <span>Coba Sekarang</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -845,12 +883,9 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
       </section>
 
       {/* =================================================================
-          BAND 4 — FINAL ARCHITECTURAL CTA (#08090C)
+          BAND 4 — ARCHITECTURAL CLOSING CTA (#08090C)
           ================================================================= */}
-      <section
-        id="start"
-        className="relative bg-[#08090C] text-[#F2F1EE] py-24 sm:py-32"
-      >
+      <section id="start" className="relative bg-[#08090C] py-24 sm:py-32">
         <div className="mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
           <div className="font-mono text-[11px] font-semibold uppercase tracking-[0.22em] text-[#74AAFF]">
             03 / Start Assembling
@@ -862,7 +897,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             </span>
             .
           </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#F2F1EE]/60 sm:text-base">
+          <p className="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-[#F2F1EE]/55 sm:text-base">
             Buka Workspace Simulasi untuk memilih 8 kategori komponen dengan Smart Filter otomatis,
             visualisasi sasis interaktif, serta ekspor PNG &amp; PDF instan.
           </p>
@@ -879,7 +914,7 @@ export function LandingHeroClient({ catalog }: LandingHeroClientProps) {
             <button
               type="button"
               onClick={() => setAutoBuildOpen(true)}
-              className="inline-flex items-center gap-2.5 border border-white/20 px-7 py-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F2F1EE] transition-all hover:border-[#2D81FF] hover:text-[#74AAFF] cursor-pointer"
+              className="inline-flex items-center gap-2.5 border border-white/[0.18] px-7 py-4 font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#F2F1EE] transition-all hover:border-[#2D81FF] hover:text-[#74AAFF] cursor-pointer"
             >
               <Sparkles className="h-4 w-4 text-[#2D81FF]" />
               <span>Auto-Build Sesuai Budget</span>

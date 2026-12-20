@@ -5,9 +5,6 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
   Cpu,
-  Layers,
-  Wrench,
-  ShieldCheck,
   Menu,
   X,
   Zap,
@@ -43,41 +40,40 @@ export function Navbar() {
     : 0;
 
   const navItems = [
-    { href: '/', label: 'Beranda', icon: Layers },
-    { href: '/builder', label: 'Simulasi Rakit', icon: Wrench },
-    { href: '/catalog', label: 'Katalog Part', icon: Cpu },
-    { href: '/admin/dashboard', label: 'Admin', icon: ShieldCheck },
+    { href: '/', label: 'BERANDA' },
+    { href: '/builder', label: 'SIMULASI' },
+    { href: '/catalog', label: 'KATALOG' },
+    { href: '/admin/dashboard', label: 'ADMIN' },
   ];
 
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#07090F]/85 backdrop-blur-xl">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
-        {/* Brand Logo */}
+    <header className="sticky top-0 z-40 border-b border-white/[0.09] bg-[#08090C]/90 backdrop-blur-xl">
+      <div className="mx-auto flex h-14 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
+        {/* Sharp Architectural Brand Mark */}
         <Link
           href="/"
           id="nav-brand-logo"
           className="flex items-center gap-3 group focus:outline-none"
         >
-          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/12 border border-sky-400/25 text-sky-400 shadow-inner transition-all duration-200 group-hover:bg-sky-500 group-hover:text-slate-950 group-hover:border-sky-400">
-            <Cpu className="h-5 w-5" />
+          <div className="flex h-8 w-8 items-center justify-center border border-white/[0.16] bg-white/[0.03] text-[#F2F1EE] transition-colors group-hover:border-[#2D81FF] group-hover:bg-[#2D81FF] group-hover:text-white">
+            <Cpu className="h-4 w-4" />
           </div>
-          <div className="flex flex-col">
-            <span className="font-display text-base font-bold tracking-tight text-slate-100 leading-none">
-              RakitPC<span className="text-sky-400">.id</span>
+          <div className="flex items-baseline gap-1.5">
+            <span className="font-archivo text-sm font-bold tracking-tight text-[#F2F1EE]">
+              RAKITPC<span className="text-[#2D81FF]">.ID</span>
             </span>
-            <span className="text-[11px] font-medium text-slate-500 hidden sm:inline mt-0.5">
-              PC Configurator & Validator
+            <span className="hidden lg:inline font-mono text-[10px] uppercase tracking-[0.16em] text-[#F2F1EE]/40">
+              • CONFIGURATOR
             </span>
           </div>
         </Link>
 
-        {/* Desktop Nav Links */}
+        {/* Architectural Hairline Nav Cells */}
         <nav
-          className="hidden md:flex items-center gap-1 rounded-xl border border-white/[0.06] bg-white/[0.02] p-1"
+          className="hidden md:flex h-full items-center divide-x divide-white/[0.08] border-x border-white/[0.08]"
           aria-label="Navigasi Utama"
         >
           {navItems.map((item) => {
-            const Icon = item.icon;
             const active =
               item.href === '/'
                 ? pathname === '/'
@@ -87,16 +83,21 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 id={`nav-link-${item.href.replace(/\//g, '') || 'home'}`}
-                className={`flex items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-all ${
+                className={`flex h-full items-center gap-2 px-5 font-mono text-[11px] font-semibold tracking-[0.14em] transition-colors ${
                   active
-                    ? 'bg-slate-800/95 text-sky-400 shadow-sm'
-                    : 'text-slate-300 hover:bg-white/[0.04] hover:text-slate-100'
+                    ? 'bg-[#F2F1EE] text-[#08090C]'
+                    : 'text-[#F2F1EE]/65 hover:bg-white/[0.04] hover:text-[#F2F1EE]'
                 }`}
               >
-                <Icon className="h-3.5 w-3.5" />
                 <span>{item.label}</span>
                 {item.href === '/builder' && selectedCount > 0 && (
-                  <span className="ml-0.5 rounded-full bg-sky-500/20 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                  <span
+                    className={`px-1.5 py-0.5 font-mono text-[10px] font-bold ${
+                      active
+                        ? 'bg-[#08090C]/15 text-[#08090C]'
+                        : 'bg-[#2D81FF]/20 text-[#74AAFF]'
+                    }`}
+                  >
                     {selectedCount}/8
                   </span>
                 )}
@@ -105,32 +106,32 @@ export function Navbar() {
           })}
         </nav>
 
-        {/* Live Build Status Pill on Desktop */}
+        {/* Right Side: Live Build Telemetry or CTA */}
         <div className="hidden lg:flex items-center gap-3">
           {selectedCount > 0 ? (
             <Link
               href="/builder"
               id="nav-live-build-summary"
-              className="flex items-center gap-3 rounded-xl border border-white/[0.09] bg-slate-900/90 px-3.5 py-2 text-xs transition-all hover:border-sky-400/40 hover:bg-slate-900"
+              className="flex items-center gap-3 border border-white/[0.14] bg-white/[0.02] px-3.5 py-1.5 font-mono text-[11px] transition-colors hover:border-[#2D81FF]"
             >
-              <div className="flex items-center gap-1.5 text-slate-300">
-                <Zap className="h-3.5 w-3.5 text-amber-400" />
-                <span className="font-mono font-medium">{totalWatt}W</span>
-              </div>
-              <span className="h-3.5 w-px bg-slate-800" />
-              <div className="font-mono font-bold text-sky-400">
+              <span className="inline-flex items-center gap-1 text-[#F2F1EE]/75">
+                <Zap className="h-3 w-3 text-[#74AAFF]" />
+                {totalWatt}W
+              </span>
+              <span className="h-3 w-px bg-white/[0.14]" />
+              <span className="font-bold text-[#F2F1EE]">
                 {formatCompactIDR(totalPrice)}
-              </div>
-              <ArrowRight className="h-3.5 w-3.5 text-slate-400" />
+              </span>
+              <ArrowRight className="h-3 w-3 text-[#74AAFF]" />
             </Link>
           ) : (
             <Link
               href="/builder"
               id="nav-cta-builder"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-bold text-slate-950 shadow-sm transition-all hover:bg-sky-400 active:scale-[0.98]"
+              className="inline-flex items-center gap-2 bg-[#F2F1EE] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#08090C] transition-colors hover:bg-[#2D81FF] hover:text-white"
             >
-              <span>Mulai Rakit PC</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <span>Mulai Rakit</span>
+              <ArrowRight className="h-3 w-3" />
             </Link>
           )}
         </div>
@@ -140,19 +141,18 @@ export function Navbar() {
           type="button"
           id="nav-mobile-toggle"
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="inline-flex items-center justify-center rounded-lg p-2 text-slate-300 hover:bg-slate-800 md:hidden"
+          className="inline-flex items-center justify-center border border-white/[0.12] p-2 text-[#F2F1EE] hover:bg-white/[0.06] md:hidden"
           aria-label="Buka menu navigasi"
         >
-          {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          {mobileOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
         </button>
       </div>
 
       {/* Mobile Dropdown */}
       {mobileOpen && (
-        <div className="border-t border-white/[0.06] bg-[#07090F] px-4 pt-2 pb-4 md:hidden">
-          <div className="flex flex-col space-y-1">
+        <div className="border-t border-white/[0.08] bg-[#08090C] md:hidden">
+          <div className="flex flex-col divide-y divide-white/[0.06]">
             {navItems.map((item) => {
-              const Icon = item.icon;
               const active =
                 item.href === '/'
                   ? pathname === '/'
@@ -162,18 +162,15 @@ export function Navbar() {
                   key={item.href}
                   href={item.href}
                   onClick={() => setMobileOpen(false)}
-                  className={`flex items-center justify-between rounded-lg px-3 py-2.5 text-sm font-medium ${
+                  className={`flex items-center justify-between px-5 py-3.5 font-mono text-xs font-semibold tracking-[0.14em] ${
                     active
-                      ? 'bg-slate-800/90 text-sky-400'
-                      : 'text-slate-300 hover:bg-slate-800/60'
+                      ? 'bg-[#F2F1EE] text-[#08090C]'
+                      : 'text-[#F2F1EE]/80 hover:bg-white/[0.04]'
                   }`}
                 >
-                  <div className="flex items-center gap-2.5">
-                    <Icon className="h-4 w-4" />
-                    <span>{item.label}</span>
-                  </div>
+                  <span>{item.label}</span>
                   {item.href === '/builder' && selectedCount > 0 && (
-                    <span className="font-mono text-xs text-sky-400">
+                    <span className="font-mono text-[11px] text-[#74AAFF]">
                       {selectedCount}/8 • {formatCompactIDR(totalPrice)}
                     </span>
                   )}

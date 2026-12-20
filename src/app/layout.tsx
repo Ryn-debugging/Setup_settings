@@ -69,45 +69,45 @@ export default function RootLayout({
       lang="id"
       className={`${geistSans.variable} ${geistMono.variable} ${spaceGrotesk.variable} ${archivo.variable} ${instrumentSerif.variable} h-full antialiased dark`}
     >
-      <body className="min-h-screen flex flex-col bg-[#07090F] text-slate-100 selection:bg-sky-500 selection:text-slate-950">
+      <body className="min-h-screen flex flex-col bg-[#08090C] text-[#F2F1EE] selection:bg-[#2D81FF] selection:text-white">
         <Navbar />
         <main className="flex-1">{children}</main>
-        <footer className="border-t border-white/[0.06] bg-[#05070C] py-12 text-xs text-slate-400">
+        <footer className="border-t border-white/[0.09] bg-[#06070A] py-10 text-xs text-[#F2F1EE]/55">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-            <div className="flex flex-col gap-8 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-center gap-3.5">
-                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/12 border border-sky-400/25 text-sky-400 shadow-inner">
-                  <Cpu className="h-4.5 w-4.5" />
+            <div className="flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 items-center justify-center border border-white/[0.14] bg-white/[0.03] text-[#F2F1EE]">
+                  <Cpu className="h-4 w-4" />
                 </div>
                 <div>
-                  <span className="font-display text-sm font-bold tracking-tight text-slate-100">
-                    RakitPC<span className="text-sky-400">.id</span>
+                  <span className="font-archivo text-sm font-bold tracking-tight text-[#F2F1EE]">
+                    RAKITPC<span className="text-[#2D81FF]">.ID</span>
                   </span>
-                  <p className="text-[11px] text-slate-500 mt-0.5">
-                    Platform Simulasi & Perencanaan Kustomisasi PC Indonesia — Validasi Teknis & Estimasi Performa Real-Time
+                  <p className="font-mono text-[10px] uppercase tracking-[0.12em] text-[#F2F1EE]/40 mt-0.5">
+                    Hardware Simulation &amp; Validation Engine
                   </p>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-6 text-xs font-medium text-slate-400">
-                <Link href="/" className="hover:text-sky-400 transition-colors">
+              <div className="flex flex-wrap items-center gap-6 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F2F1EE]/55">
+                <Link href="/" className="hover:text-[#F2F1EE] transition-colors">
                   Beranda
                 </Link>
-                <Link href="/builder" className="hover:text-sky-400 transition-colors">
-                  Workspace Simulasi
+                <Link href="/builder" className="hover:text-[#F2F1EE] transition-colors">
+                  Simulasi
                 </Link>
-                <Link href="/catalog" className="hover:text-sky-400 transition-colors">
-                  Katalog Komponen
+                <Link href="/catalog" className="hover:text-[#F2F1EE] transition-colors">
+                  Katalog
                 </Link>
                 <Link
                   href="/build/qhd-1440p-am5-pro"
                   prefetch={false}
-                  className="hover:text-sky-400 transition-colors"
+                  className="hover:text-[#F2F1EE] transition-colors"
                 >
-                  Contoh Rakitan Publik
+                  Contoh Build
                 </Link>
-                <Link href="/admin/dashboard" className="hover:text-sky-400 transition-colors">
-                  Admin Kurator
+                <Link href="/admin/dashboard" className="hover:text-[#F2F1EE] transition-colors">
+                  Admin
                 </Link>
               </div>
             </div>
