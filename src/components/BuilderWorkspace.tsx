@@ -24,6 +24,7 @@ import {
   Ruler,
   Gamepad2,
   PieChart,
+  Layers,
 } from 'lucide-react';
 import {
   CATEGORY_METADATA,
@@ -68,10 +69,13 @@ const RESOLUTIONS: TargetResolution[] = [
   'Produktivitas / Workstation',
 ];
 
+type InspectorTab = 'skema' | 'cek' | 'performa';
+
 export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
   const searchParams = useSearchParams();
   const [catalog] = useState<PCComponent[]>(initialCatalog);
   const [hydrated, setHydrated] = useState(false);
+  const [activeTab, setActiveTab] = useState<InspectorTab>('skema');
 
   const {
     buildTitle,
@@ -107,10 +111,9 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
     setToastMessage(msg);
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
-    }, 3800);
+    }, 3600);
   };
 
-  // Hydrate & check URL search params ?b=...
   useEffect(() => {
     setHydrated(true);
     const bParam = searchParams.get('b');
@@ -123,7 +126,6 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
     }
   }, [searchParams, catalog, loadSelections]);
 
-  // Keep URL query param updated without triggering navigation reload
   useEffect(() => {
     if (!hydrated) return;
     const serialized = serializeSelectionsToParam(selections);
@@ -172,23 +174,25 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
     [selections]
   );
 
-  const hasAnyComponent = useMemo(() => {
+  const filledCount = useMemo(() => {
     return (
-      Boolean(
-        selections.CPU ||
-          selections.Motherboard ||
-          selections.RAM ||
-          selections.GPU ||
-          selections.PSU ||
-          selections.Case ||
-          selections.Cooler
-      ) || selections.Storage.length > 0
+      [
+        selections.CPU,
+        selections.Motherboard,
+        selections.RAM,
+        selections.GPU,
+        selections.PSU,
+        selections.Case,
+        selections.Cooler,
+      ].filter(Boolean).length + (selections.Storage.length > 0 ? 1 : 0)
     );
   }, [selections]);
 
+  const hasAnyComponent = filledCount > 0;
+
   const handleSaveShareableLink = async () => {
     if (!hasAnyComponent) {
-      showToast('Pilih minimal 1 komponen terlebih dahulu untuk menyimpan tautan.');
+      showToast('Pilih minimal 1 komponen terlebih dahulu.');
       return;
     }
 
@@ -196,46 +200,22 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
     try {
       const items: Array<{ component_id: string; quantity: number }> = [];
       if (selections.CPU)
-        items.push({
-          component_id: selections.CPU.component.id,
-          quantity: selections.CPU.quantity,
-        });
+        items.push({ component_id: selections.CPU.component.id, quantity: selections.CPU.quantity });
       if (selections.Motherboard)
-        items.push({
-          component_id: selections.Motherboard.component.id,
-          quantity: selections.Motherboard.quantity,
-        });
+        items.push({ component_id: selections.Motherboard.component.id, quantity: selections.Motherboard.quantity });
       if (selections.RAM)
-        items.push({
-          component_id: selections.RAM.component.id,
-          quantity: selections.RAM.quantity,
-        });
+        items.push({ component_id: selections.RAM.component.id, quantity: selections.RAM.quantity });
       if (selections.GPU)
-        items.push({
-          component_id: selections.GPU.component.id,
-          quantity: selections.GPU.quantity,
-        });
+        items.push({ component_id: selections.GPU.component.id, quantity: selections.GPU.quantity });
       for (const st of selections.Storage) {
-        items.push({
-          component_id: st.component.id,
-          quantity: st.quantity,
-        });
+        items.push({ component_id: st.component.id, quantity: st.quantity });
       }
       if (selections.PSU)
-        items.push({
-          component_id: selections.PSU.component.id,
-          quantity: selections.PSU.quantity,
-        });
+        items.push({ component_id: selections.PSU.component.id, quantity: selections.PSU.quantity });
       if (selections.Case)
-        items.push({
-          component_id: selections.Case.component.id,
-          quantity: selections.Case.quantity,
-        });
+        items.push({ component_id: selections.Case.component.id, quantity: selections.Case.quantity });
       if (selections.Cooler)
-        items.push({
-          component_id: selections.Cooler.component.id,
-          quantity: selections.Cooler.quantity,
-        });
+        items.push({ component_id: selections.Cooler.component.id, quantity: selections.Cooler.quantity });
 
       const res = await fetch('/api/builds', {
         method: 'POST',
@@ -257,12 +237,12 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
         await navigator.clipboard?.writeText(fullUrl).catch(() => {});
         setCopiedLink(true);
         setTimeout(() => setCopiedLink(false), 3000);
-        showToast(`Tautan rakitan /build/${data.build.slug} berhasil dibuat & disalin!`);
+        showToast(`Link /build/${data.build.slug} dibuat & disalin!`);
       } else {
         showToast(data.error || 'Gagal menyimpan tautan rakitan.');
       }
     } catch {
-      showToast('Terjadi kesalahan jaringan saat menyimpan rakitan.');
+      showToast('Terjadi kesalahan jaringan.');
     } finally {
       setSavingShareLink(false);
     }
@@ -271,7 +251,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
   if (!hydrated) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-        <div className="h-96 animate-pulse rounded-xl border border-slate-800 bg-slate-900/40" />
+        <div className="h-96 animate-pulse border border-white/[0.08] bg-white/[0.02]" />
       </div>
     );
   }
@@ -279,205 +259,252 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
   const gpuLen = Number(selections.GPU?.component.specs.length_mm || 0);
   const maxGpuLen = Number(selections.Case?.component.specs.max_gpu_mm || 0);
   const coolerHeight = Number(selections.Cooler?.component.specs.height_mm || 0);
-  const maxCoolerHeight = Number(
-    selections.Case?.component.specs.max_cooler_mm || 0
-  );
+  const maxCoolerHeight = Number(selections.Case?.component.specs.max_cooler_mm || 0);
+
+  const issueCount = compatibility.issues.length;
+  const hasErrors = compatibility.status === 'Tidak Kompatibel';
+  const hasWarnings = compatibility.status === 'Peringatan';
+
+  const ringColor =
+    bottleneck.limiter === 'Incomplete'
+      ? '#475569'
+      : bottleneck.severity === 'Optimal'
+      ? '#34d399'
+      : bottleneck.severity === 'Ringan'
+      ? '#60a5fa'
+      : bottleneck.severity === 'Sedang'
+      ? '#fbbf24'
+      : '#fb7185';
+  const circumference = 2 * Math.PI * 42;
+  const strokeDashoffset =
+    circumference - (Math.min(100, bottleneck.percentage) / 100) * circumference;
 
   return (
-    <div className="mx-auto max-w-7xl px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-16">
+    <div className="mx-auto max-w-7xl px-4 pt-7 pb-28 sm:px-6 lg:px-8 lg:pb-16">
       {/* Toast Notification */}
       {toastMessage && (
-        <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2.5 rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-3 text-xs font-semibold text-sky-300 shadow-2xl lg:bottom-6">
+        <div className="fixed bottom-20 right-4 z-50 flex items-center gap-2.5 border border-[#2D81FF]/50 bg-[#0A0E17]/95 px-4 py-3 font-mono text-xs text-[#F2F1EE] shadow-2xl backdrop-blur-md lg:bottom-6">
           <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
           <span>{toastMessage}</span>
         </div>
       )}
 
-      {/* Top Workspace Header & Real-Time Summary Bar (PRD Section 4.A) */}
-      <div className="surface-card rounded-2xl p-4 sm:p-5">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          {/* Editable Build Title & Quick Preset Switcher */}
-          <div className="flex-1 space-y-2.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-400">
-                Workspace Simulasi Perakitan PC
-              </span>
-              <span className="text-slate-700">•</span>
-              <button
-                type="button"
-                id="builder-smart-filter-btn"
-                onClick={() => setSmartFilterEnabled(!smartFilterEnabled)}
-                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
-                  smartFilterEnabled
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-slate-800 text-slate-400'
-                }`}
-              >
-                <Filter className="h-3 w-3" />
-                <span>
-                  Smart Filter: {smartFilterEnabled ? 'Aktif (Kompatibel)' : 'Nonaktif (Semua)'}
-                </span>
-              </button>
+      {/* =================================================================
+          CLEAN COMMAND HEADER (Calm, Scannable, Zero Clutter)
+          ================================================================= */}
+      <header className="border-b border-white/[0.1] pb-6 space-y-5">
+        <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="space-y-1.5 flex-1 min-w-0">
+            <div className="flex items-center gap-2.5 font-mono text-[10px] font-semibold uppercase tracking-[0.18em]">
+              <span className="text-[#74AAFF]">Simulasi Rakit PC</span>
+              <span className="text-white/20">•</span>
+              <span className="text-[#F2F1EE]/50">{filledCount}/8 Komponen Terpilih</span>
             </div>
-
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <input
-                type="text"
-                id="builder-title-input"
-                value={buildTitle}
-                onChange={(e) => setBuildTitle(e.target.value)}
-                aria-label="Judul Rakitan PC"
-                className="font-display w-full max-w-md rounded-xl border border-white/[0.08] bg-slate-950/80 px-3.5 py-2 text-base font-bold text-slate-100 focus:border-sky-500 focus:outline-none"
-                placeholder="Nama Rakitan PC Anda..."
-              />
-
-              {/* Quick Actions: Auto-Build, Load Preset, Reset */}
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  id="builder-open-autobuild-btn"
-                  onClick={() => setAutoBuildOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 transition-colors cursor-pointer"
-                >
-                  <Sparkles className="h-3.5 w-3.5" />
-                  <span>Auto-Build Budget</span>
-                </button>
-
-                <select
-                  id="builder-preset-select"
-                  aria-label="Muat Preset Rakitan"
-                  defaultValue=""
-                  onChange={(e) => {
-                    const slug = e.target.value;
-                    const preset = PRESET_BUILD_TEMPLATES.find((p) => p.slug === slug);
-                    if (preset) {
-                      loadSelections(
-                        buildSelectionsFromPreset(preset),
-                        preset.title,
-                        preset.useCase
-                      );
-                      setSharedSlug(null);
-                      showToast(`Preset "${preset.title}" berhasil dimuat.`);
-                    }
-                    e.target.value = '';
-                  }}
-                  className="rounded-xl border border-white/[0.1] bg-slate-950/90 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
-                >
-                  <option value="" disabled>
-                    Muat Preset Populer...
-                  </option>
-                  {PRESET_BUILD_TEMPLATES.map((p) => (
-                    <option key={p.slug} value={p.slug}>
-                      {p.badge}: {p.title}
-                    </option>
-                  ))}
-                </select>
-
-                {hasAnyComponent && (
-                  <button
-                    type="button"
-                    id="builder-reset-btn"
-                    onClick={() => {
-                      clearBuild();
-                      setSharedSlug(null);
-                      showToast('Workspace rakitan dikosongkan.');
-                    }}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2 text-xs font-medium text-slate-400 hover:border-rose-500/40 hover:text-rose-400 transition-colors cursor-pointer"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    <span>Reset</span>
-                  </button>
-                )}
-              </div>
-            </div>
+            <input
+              type="text"
+              id="builder-title-input"
+              value={buildTitle}
+              onChange={(e) => setBuildTitle(e.target.value)}
+              aria-label="Judul Rakitan PC"
+              className="font-archivo w-full max-w-xl bg-transparent border-b border-transparent focus:border-[#2D81FF] pb-0.5 text-2xl sm:text-3xl font-bold tracking-tight text-[#F2F1EE] focus:outline-none placeholder-[#F2F1EE]/30"
+              placeholder="Beri nama rakitan Anda..."
+            />
           </div>
 
-          {/* Real-Time Summary Bar Metrics */}
-          <div className="grid grid-cols-3 gap-2.5 border-t border-white/[0.06] pt-3 lg:border-t-0 lg:pt-0 lg:min-w-[420px]">
-            {/* Compatibility Badge */}
-            <div className="rounded-xl border border-white/[0.07] bg-slate-950/75 px-3 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Kompatibilitas
+          {/* Minimal Live Summary Strip */}
+          <div className="flex flex-wrap items-center gap-6 shrink-0 lg:text-right">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F1EE]/45">
+                Status
               </div>
-              <div className="mt-1 flex items-center gap-1.5">
+              <div className="mt-0.5 flex items-center gap-1.5 lg:justify-end">
                 {compatibility.status === 'Aman' ? (
                   <>
-                    <CheckCircle2 className="h-4 w-4 text-emerald-400 shrink-0" />
-                    <span className="text-xs font-bold text-emerald-400">Aman</span>
+                    <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                    <span className="font-mono text-xs font-bold text-emerald-400">AMAN</span>
                   </>
-                ) : compatibility.status === 'Peringatan' ? (
+                ) : hasWarnings ? (
                   <>
-                    <AlertTriangle className="h-4 w-4 text-amber-400 shrink-0" />
-                    <span className="text-xs font-bold text-amber-400">Peringatan</span>
+                    <AlertTriangle className="h-3.5 w-3.5 text-amber-400" />
+                    <span className="font-mono text-xs font-bold text-amber-400">PERINGATAN</span>
                   </>
                 ) : (
                   <>
-                    <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
-                    <span className="text-xs font-bold text-rose-400">Konflik</span>
+                    <XCircle className="h-3.5 w-3.5 text-rose-400" />
+                    <span className="font-mono text-xs font-bold text-rose-400">KONFLIK</span>
                   </>
                 )}
               </div>
             </div>
 
-            {/* Estimated Wattage */}
-            <div className="rounded-xl border border-white/[0.07] bg-slate-950/75 px-3 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Estimasi Daya
+            <div className="h-8 w-px bg-white/[0.1] hidden sm:block" />
+
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#F2F1EE]/45">
+                Est. Daya
               </div>
-              <div className="mt-1 flex items-center gap-1 font-mono text-xs font-bold text-slate-100">
-                <Zap className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-                <span>{compatibility.estimatedWattage}W</span>
-                {compatibility.recommendedPsuWattage > 0 && (
-                  <span className="text-[10px] font-normal text-slate-400">
-                    / {compatibility.recommendedPsuWattage}W
+              <div className="mt-0.5 font-mono text-sm font-bold text-[#F2F1EE]">
+                {compatibility.estimatedWattage}W
+                {compatibility.psuCapacityWattage > 0 ? (
+                  <span className="text-[#F2F1EE]/40 font-normal text-xs">
+                    {' '}/ {compatibility.psuCapacityWattage}W
                   </span>
-                )}
+                ) : compatibility.recommendedPsuWattage > 0 ? (
+                  <span className="text-[#F2F1EE]/40 font-normal text-xs">
+                    {' '}(Rec. {compatibility.recommendedPsuWattage}W)
+                  </span>
+                ) : null}
               </div>
             </div>
 
-            {/* Total Price */}
-            <div className="rounded-xl border border-sky-400/20 bg-sky-500/[0.07] px-3 py-2.5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">
+            <div className="h-8 w-px bg-white/[0.1] hidden sm:block" />
+
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#74AAFF]">
                 Total Estimasi
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-sky-300">
+              <div className="mt-0.5 font-mono text-xl sm:text-2xl font-bold text-[#F2F1EE]">
                 {formatIDR(totalPrice)}
               </div>
             </div>
           </div>
         </div>
-      </div>
 
-      {/* Main 2-Column Desktop Layout (PRD Section 7: Daftar Komponen di Kiri, Ringkasan & Skor di Kanan) */}
-      <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
-        {/* LEFT COLUMN (7 cols): Component Selection Table */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
-          <div className="surface-card overflow-hidden rounded-2xl">
-            <div className="flex items-center justify-between border-b border-white/[0.06] bg-slate-950/60 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
-              <span>Daftar Komponen Utama (8 Kategori)</span>
-              <span>Harga &amp; Kuantitas</span>
+        {/* Single Clean Toolbar */}
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              id="builder-open-autobuild-btn"
+              onClick={() => setAutoBuildOpen(true)}
+              className="inline-flex items-center gap-1.5 bg-[#F2F1EE] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090C] transition-colors hover:bg-[#2D81FF] hover:text-white cursor-pointer"
+            >
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>Auto-Build</span>
+            </button>
+
+            <select
+              id="builder-preset-select"
+              aria-label="Muat Preset Rakitan"
+              defaultValue=""
+              onChange={(e) => {
+                const slug = e.target.value;
+                const preset = PRESET_BUILD_TEMPLATES.find((p) => p.slug === slug);
+                if (preset) {
+                  loadSelections(
+                    buildSelectionsFromPreset(preset),
+                    preset.title,
+                    preset.useCase
+                  );
+                  setSharedSlug(null);
+                  showToast(`Preset "${preset.title}" dimuat.`);
+                }
+                e.target.value = '';
+              }}
+              className="max-w-[230px] truncate border border-white/[0.14] bg-[#0B0E14] px-3 py-2 font-mono text-[11px] text-[#F2F1EE] focus:border-[#2D81FF] focus:outline-none cursor-pointer"
+            >
+              <option value="" disabled>
+                Muat Preset...
+              </option>
+              {PRESET_BUILD_TEMPLATES.map((p) => (
+                <option key={p.slug} value={p.slug}>
+                  {p.badge}: {p.title}
+                </option>
+              ))}
+            </select>
+
+            <button
+              type="button"
+              id="builder-smart-filter-btn"
+              onClick={() => setSmartFilterEnabled(!smartFilterEnabled)}
+              className={`inline-flex items-center gap-1.5 border px-3 py-2 font-mono text-[11px] font-semibold transition-colors cursor-pointer ${
+                smartFilterEnabled
+                  ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
+                  : 'border-white/[0.14] bg-transparent text-[#F2F1EE]/55 hover:text-white'
+              }`}
+            >
+              <Filter className="h-3.5 w-3.5" />
+              <span>Smart Filter: {smartFilterEnabled ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <Link
+              href="/catalog"
+              prefetch={false}
+              className="border border-white/[0.12] px-3 py-2 font-mono text-[11px] text-[#F2F1EE]/70 hover:border-white/35 hover:text-white transition-colors"
+            >
+              Buka Katalog ↗
+            </Link>
+            {hasAnyComponent && (
+              <button
+                type="button"
+                id="builder-reset-btn"
+                onClick={() => {
+                  clearBuild();
+                  setSharedSlug(null);
+                  showToast('Workspace dikosongkan.');
+                }}
+                className="inline-flex items-center gap-1.5 border border-white/[0.1] px-3 py-2 font-mono text-[11px] text-[#F2F1EE]/50 hover:border-rose-500/50 hover:text-rose-400 transition-colors cursor-pointer"
+              >
+                <RefreshCw className="h-3 w-3" />
+                <span>Reset</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* =================================================================
+          MAIN 2-ZONE LAYOUT:
+          LEFT (7/8): Clean Numbered Checklist 01-08
+          RIGHT (5/4): Compact Tabbed Live Inspector (NO 1600px vertical stack!)
+          ================================================================= */}
+      <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-12 lg:items-start">
+        {/* LEFT COLUMN */}
+        <div className="lg:col-span-7 xl:col-span-8 space-y-6">
+          <div className="border border-white/[0.1] bg-[#0B0E14]">
+            {/* Table Column Header */}
+            <div className="flex items-center justify-between border-b border-white/[0.08] bg-[#07090F] px-5 py-3 font-mono text-[10px] font-semibold uppercase tracking-[0.16em] text-[#F2F1EE]/45">
+              <span>Daftar Komponen (01–08)</span>
+              <span>Harga &amp; Aksi</span>
             </div>
 
-            <div className="divide-y divide-white/[0.05]">
-              {COMPONENT_CATEGORIES.map((cat) => {
+            <div className="divide-y divide-white/[0.06]">
+              {COMPONENT_CATEGORIES.map((cat, idx) => {
+                const stepNum = String(idx + 1).padStart(2, '0');
                 const meta = CATEGORY_METADATA[cat];
                 const categoryHasIssue = compatibility.issues.some((iss) =>
                   iss.affectedCategories.includes(cat)
                 );
 
-                // Special Multi-Slot Rendering for Storage (SSD/HDD)
+                // STORAGE (Multi-Slot)
                 if (cat === 'Storage') {
                   const storageItems = selections.Storage;
                   return (
-                    <div key={cat} className="p-4 transition-colors hover:bg-slate-900/30">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2">
-                          <span className="font-mono text-xs font-bold uppercase tracking-wider text-sky-400">
+                    <div
+                      key={cat}
+                      className={`px-5 py-4 transition-colors ${
+                        categoryHasIssue ? 'bg-rose-500/[0.04]' : 'hover:bg-white/[0.015]'
+                      }`}
+                    >
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="flex items-center gap-3">
+                          <span
+                            className={`font-mono text-[11px] font-bold ${
+                              storageItems.length > 0 ? 'text-emerald-400' : 'text-[#F2F1EE]/30'
+                            }`}
+                          >
+                            {stepNum}
+                          </span>
+                          <span className="font-mono text-xs font-bold uppercase tracking-[0.1em] text-[#F2F1EE]/85">
                             {meta.label}
                           </span>
-                          <span className="rounded bg-slate-800 px-2 py-0.5 text-[10px] text-slate-400">
-                            Multi-Slot Drive
-                          </span>
+                          {storageItems.length > 0 && (
+                            <span className="font-mono text-[10px] text-[#74AAFF]">
+                              ({storageItems.length} slot)
+                            </span>
+                          )}
                         </div>
                         <button
                           type="button"
@@ -486,97 +513,70 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                             setStorageEditSlotIndex(undefined);
                             setActiveCategoryModal('Storage');
                           }}
-                          className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/90 px-3 py-1.5 text-xs font-semibold text-sky-400 hover:bg-slate-700 transition-colors"
+                          className="inline-flex items-center gap-1.5 border border-white/[0.16] px-3 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#F2F1EE] hover:border-[#2D81FF] hover:text-[#74AAFF] transition-colors cursor-pointer"
                         >
-                          <Plus className="h-3.5 w-3.5" />
-                          <span>Tambah Storage</span>
+                          <Plus className="h-3 w-3" />
+                          <span>{storageItems.length > 0 ? 'Tambah Drive' : 'Pilih Storage'}</span>
                         </button>
                       </div>
 
                       {storageItems.length === 0 ? (
-                        <div className="mt-2.5 flex items-center justify-between rounded-lg border border-dashed border-slate-800 bg-slate-950/40 px-4 py-3 text-xs text-slate-400">
-                          <span>{meta.description}</span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setStorageEditSlotIndex(undefined);
-                              setActiveCategoryModal('Storage');
-                            }}
-                            className="shrink-0 font-semibold text-sky-400 hover:underline ml-3"
-                          >
-                            + Pilih SSD / HDD
-                          </button>
-                        </div>
+                        <p className="mt-1.5 pl-7 text-xs text-[#F2F1EE]/40">
+                          {meta.description}
+                        </p>
                       ) : (
-                        <div className="mt-3 space-y-2.5">
-                          {storageItems.map((slot, idx) => {
-                            const badges = getComponentSpecBadges(slot.component);
+                        <div className="mt-3 pl-7 space-y-2.5">
+                          {storageItems.map((slot, sIdx) => {
+                            const specs = getComponentSpecBadges(slot.component).slice(0, 3);
                             return (
                               <div
-                                key={`${slot.component.id}-${idx}`}
-                                className="flex flex-col gap-3 rounded-lg border border-slate-800 bg-slate-950/70 p-3 sm:flex-row sm:items-center sm:justify-between"
+                                key={`${slot.component.id}-${sIdx}`}
+                                className="flex flex-col gap-3 border-l border-[#2D81FF]/40 pl-3.5 py-1 sm:flex-row sm:items-center sm:justify-between"
                               >
-                                <div className="flex items-start gap-3">
+                                <div className="flex items-center gap-3 min-w-0">
                                   <img
                                     src={slot.component.image_url || '/hardware/storage.svg'}
                                     alt={slot.component.name}
-                                    className="h-11 w-11 shrink-0 rounded-lg border border-slate-800 bg-slate-900 p-1.5"
+                                    className="h-9 w-9 shrink-0 border border-white/[0.08] bg-[#06080D] p-1 object-contain"
                                   />
-                                  <div>
-                                    <div className="flex items-center gap-2">
-                                      <span className="font-mono text-[10px] font-semibold text-slate-400">
-                                        SLOT #{idx + 1}
-                                      </span>
-                                      <h3 className="text-sm font-semibold text-slate-100">
-                                        {slot.component.name}
-                                      </h3>
+                                  <div className="min-w-0">
+                                    <div className="text-sm font-semibold text-[#F2F1EE] truncate">
+                                      {slot.component.name}
                                     </div>
-                                    <div className="mt-1 flex flex-wrap gap-1.5">
-                                      {badges.map((b, i) => (
-                                        <span
-                                          key={i}
-                                          className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-300 border border-slate-800"
-                                        >
-                                          {b}
-                                        </span>
-                                      ))}
+                                    <div className="font-mono text-[11px] text-[#F2F1EE]/45 truncate">
+                                      Slot #{sIdx + 1} • {specs.join(' • ')}
                                     </div>
                                   </div>
                                 </div>
 
-                                <div className="flex items-center justify-between sm:justify-end gap-3">
-                                  {/* Quantity selector */}
-                                  <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900">
+                                <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0">
+                                  <div className="flex items-center border border-white/[0.12] bg-[#06080D]">
                                     <button
                                       type="button"
-                                      onClick={() =>
-                                        updateQuantity('Storage', slot.quantity - 1, idx)
-                                      }
-                                      className="px-2 py-1 text-xs text-slate-400 hover:text-slate-100"
-                                      aria-label="Kurangi jumlah drive"
+                                      onClick={() => updateQuantity('Storage', slot.quantity - 1, sIdx)}
+                                      className="px-2 py-1 text-xs text-[#F2F1EE]/60 hover:text-white cursor-pointer"
+                                      aria-label="Kurangi drive"
                                     >
                                       -
                                     </button>
-                                    <span className="px-2 font-mono text-xs font-semibold text-slate-200">
+                                    <span className="px-1.5 font-mono text-xs font-semibold text-[#F2F1EE]">
                                       {slot.quantity}x
                                     </span>
                                     <button
                                       type="button"
-                                      onClick={() =>
-                                        updateQuantity('Storage', slot.quantity + 1, idx)
-                                      }
-                                      className="px-2 py-1 text-xs text-slate-400 hover:text-slate-100"
-                                      aria-label="Tambah jumlah drive"
+                                      onClick={() => updateQuantity('Storage', slot.quantity + 1, sIdx)}
+                                      className="px-2 py-1 text-xs text-[#F2F1EE]/60 hover:text-white cursor-pointer"
+                                      aria-label="Tambah drive"
                                     >
                                       +
                                     </button>
                                   </div>
 
-                                  <div className="text-right min-w-[105px]">
-                                    <div className="font-mono text-sm font-bold text-slate-100">
+                                  <div className="text-right min-w-[104px]">
+                                    <div className="font-mono text-sm font-bold text-[#F2F1EE]">
                                       {formatIDR(slot.component.price * slot.quantity)}
                                     </div>
-                                    <div className="font-mono text-[10px] text-slate-400">
+                                    <div className="font-mono text-[10px] text-[#F2F1EE]/40">
                                       {slot.component.wattage * slot.quantity}W TDP
                                     </div>
                                   </div>
@@ -585,20 +585,20 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                                     <button
                                       type="button"
                                       onClick={() => {
-                                        setStorageEditSlotIndex(idx);
+                                        setStorageEditSlotIndex(sIdx);
                                         setActiveCategoryModal('Storage');
                                       }}
-                                      className="rounded-lg border border-slate-800 bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-slate-300 hover:border-slate-700 hover:text-slate-100"
+                                      className="border border-white/[0.14] px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#F2F1EE]/80 hover:border-[#2D81FF] hover:text-white cursor-pointer"
                                     >
                                       Ganti
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => removeComponent('Storage', idx)}
-                                      className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
+                                      onClick={() => removeComponent('Storage', sIdx)}
+                                      className="p-1.5 text-[#F2F1EE]/40 hover:text-rose-400 cursor-pointer"
                                       aria-label="Hapus storage"
                                     >
-                                      <Trash2 className="h-4 w-4" />
+                                      <Trash2 className="h-3.5 w-3.5" />
                                     </button>
                                   </div>
                                 </div>
@@ -611,146 +611,147 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                   );
                 }
 
-                // Standard Single-Slot Categories (with Quantity support for RAM)
+                // STANDARD COMPONENT ROWS
                 const slot = selections[cat];
-                const badges = slot ? getComponentSpecBadges(slot.component) : [];
+                const specs = slot ? getComponentSpecBadges(slot.component).slice(0, 3) : [];
 
                 return (
                   <div
                     key={cat}
-                    className={`p-4 transition-colors hover:bg-slate-900/30 ${
-                      categoryHasIssue ? 'bg-rose-950/10' : ''
+                    className={`flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-center sm:justify-between transition-colors ${
+                      categoryHasIssue ? 'bg-rose-500/[0.04]' : 'hover:bg-white/[0.015]'
                     }`}
                   >
-                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                      {/* Left Info */}
-                      <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                        {slot ? (
-                          <img
-                            src={slot.component.image_url || '/hardware/motherboard.svg'}
-                            alt={slot.component.name}
-                            className="h-12 w-12 shrink-0 rounded-lg border border-slate-800 bg-slate-950 p-1.5"
-                          />
-                        ) : (
-                          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border border-dashed border-slate-700 bg-slate-900/50 font-mono text-xs font-bold text-slate-400">
+                    {/* Left: Number + Icon + Clean Info */}
+                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
+                      <span
+                        className={`font-mono text-[11px] font-bold shrink-0 w-5 ${
+                          categoryHasIssue
+                            ? 'text-rose-400'
+                            : slot
+                            ? 'text-emerald-400'
+                            : 'text-[#F2F1EE]/30'
+                        }`}
+                      >
+                        {stepNum}
+                      </span>
+
+                      {slot ? (
+                        <img
+                          src={slot.component.image_url || '/hardware/motherboard.svg'}
+                          alt={slot.component.name}
+                          className="h-10 w-10 shrink-0 border border-white/[0.09] bg-[#06080D] p-1.5 object-contain"
+                        />
+                      ) : (
+                        <div className="flex h-10 w-10 shrink-0 items-center justify-center border border-dashed border-white/[0.16] font-mono text-[9px] font-bold uppercase text-[#F2F1EE]/35">
+                          {meta.shortLabel}
+                        </div>
+                      )}
+
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="font-mono text-[10px] font-semibold uppercase tracking-[0.14em] text-[#74AAFF]">
                             {meta.shortLabel}
-                          </div>
-                        )}
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-mono text-xs font-bold uppercase tracking-wider text-sky-400">
-                              {meta.label}
+                          </span>
+                          {categoryHasIssue && (
+                            <span className="font-mono text-[10px] font-bold text-rose-400">
+                              • CEK
                             </span>
-                            {slot && (
-                              <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold text-slate-300">
-                                {slot.component.brand}
-                              </span>
-                            )}
-                          </div>
-
-                          {slot ? (
-                            <>
-                              <h3 className="mt-0.5 text-sm font-semibold text-slate-100">
-                                {slot.component.name}
-                              </h3>
-                              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                                {badges.map((b, i) => (
-                                  <span
-                                    key={i}
-                                    className="rounded border border-slate-800 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-300"
-                                  >
-                                    {b}
-                                  </span>
-                                ))}
-                                <span className="rounded border border-slate-800 bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-sky-400">
-                                  Skor {slot.component.performance_score}/100
-                                </span>
-                              </div>
-                            </>
-                          ) : (
-                            <p className="mt-1 text-xs text-slate-400">{meta.description}</p>
                           )}
                         </div>
-                      </div>
 
-                      {/* Right Price & Action */}
-                      <div className="flex items-center justify-between sm:justify-end gap-3 pt-1 sm:pt-0">
                         {slot ? (
                           <>
-                            {meta.supportsMultiQuantity && (
-                              <div className="flex items-center rounded-lg border border-slate-800 bg-slate-900">
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateQuantity(cat, slot.quantity - 1)
-                                  }
-                                  className="px-2 py-1 text-xs text-slate-400 hover:text-slate-100"
-                                  aria-label="Kurangi kit RAM"
-                                >
-                                  -
-                                </button>
-                                <span className="px-2 font-mono text-xs font-semibold text-slate-200">
-                                  {slot.quantity}x Kit
-                                </span>
-                                <button
-                                  type="button"
-                                  onClick={() =>
-                                    updateQuantity(cat, slot.quantity + 1)
-                                  }
-                                  className="px-2 py-1 text-xs text-slate-400 hover:text-slate-100"
-                                  aria-label="Tambah kit RAM"
-                                >
-                                  +
-                                </button>
-                              </div>
-                            )}
-
-                            <div className="text-right min-w-[108px]">
-                              <div className="font-mono text-sm font-bold text-slate-100">
-                                {formatIDR(slot.component.price * slot.quantity)}
-                              </div>
-                              <div className="font-mono text-[10px] text-slate-400">
-                                {cat === 'PSU'
-                                  ? `Maks ${slot.component.specs.wattage_capacity || 0}W`
-                                  : slot.component.wattage > 0
-                                  ? `${slot.component.wattage * slot.quantity}W TDP`
-                                  : '0W'}
-                              </div>
-                            </div>
-
-                            <div className="flex items-center gap-1">
-                              <button
-                                type="button"
-                                id={`builder-change-${cat.toLowerCase()}`}
-                                onClick={() => setActiveCategoryModal(cat)}
-                                className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                              >
-                                Ganti
-                              </button>
-                              <button
-                                type="button"
-                                id={`builder-remove-${cat.toLowerCase()}`}
-                                onClick={() => removeComponent(cat)}
-                                className="rounded-lg p-1.5 text-slate-400 hover:bg-rose-500/15 hover:text-rose-400"
-                                aria-label={`Hapus ${meta.shortLabel}`}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </button>
-                            </div>
+                            <h3 className="text-sm font-semibold text-[#F2F1EE] truncate">
+                              {slot.component.name}
+                            </h3>
+                            <p className="font-mono text-[11px] text-[#F2F1EE]/45 truncate">
+                              {specs.join(' • ')}
+                              {slot.component.performance_score > 0
+                                ? ` • Skor ${slot.component.performance_score}`
+                                : ''}
+                            </p>
                           </>
                         ) : (
-                          <button
-                            type="button"
-                            id={`builder-pick-${cat.toLowerCase()}`}
-                            onClick={() => setActiveCategoryModal(cat)}
-                            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500/15 border border-sky-500/30 px-4 py-2 text-xs font-semibold text-sky-400 hover:bg-sky-500 hover:text-slate-950 transition-colors"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                            <span>Pilih {meta.shortLabel}</span>
-                          </button>
+                          <p className="text-xs text-[#F2F1EE]/40 truncate">
+                            {meta.description}
+                          </p>
                         )}
                       </div>
+                    </div>
+
+                    {/* Right: Price & Actions */}
+                    <div className="flex items-center justify-between sm:justify-end gap-3 shrink-0 pl-8 sm:pl-0">
+                      {slot ? (
+                        <>
+                          {meta.supportsMultiQuantity && (
+                            <div className="flex items-center border border-white/[0.12] bg-[#06080D]">
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(cat, slot.quantity - 1)}
+                                className="px-2 py-1 text-xs text-[#F2F1EE]/60 hover:text-white cursor-pointer"
+                                aria-label="Kurangi kit RAM"
+                              >
+                                -
+                              </button>
+                              <span className="px-1.5 font-mono text-xs font-semibold text-[#F2F1EE]">
+                                {slot.quantity}x
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => updateQuantity(cat, slot.quantity + 1)}
+                                className="px-2 py-1 text-xs text-[#F2F1EE]/60 hover:text-white cursor-pointer"
+                                aria-label="Tambah kit RAM"
+                              >
+                                +
+                              </button>
+                            </div>
+                          )}
+
+                          <div className="text-right min-w-[104px]">
+                            <div className="font-mono text-sm font-bold text-[#F2F1EE]">
+                              {formatIDR(slot.component.price * slot.quantity)}
+                            </div>
+                            <div className="font-mono text-[10px] text-[#F2F1EE]/40">
+                              {cat === 'PSU'
+                                ? `Maks ${slot.component.specs.wattage_capacity || 0}W`
+                                : slot.component.wattage > 0
+                                ? `${slot.component.wattage * slot.quantity}W TDP`
+                                : '0W'}
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              id={`builder-change-${cat.toLowerCase()}`}
+                              onClick={() => setActiveCategoryModal(cat)}
+                              className="border border-white/[0.14] px-2.5 py-1.5 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] text-[#F2F1EE]/80 hover:border-[#2D81FF] hover:text-white cursor-pointer"
+                            >
+                              Ganti
+                            </button>
+                            <button
+                              type="button"
+                              id={`builder-remove-${cat.toLowerCase()}`}
+                              onClick={() => removeComponent(cat)}
+                              className="p-1.5 text-[#F2F1EE]/40 hover:text-rose-400 cursor-pointer"
+                              aria-label={`Hapus ${meta.shortLabel}`}
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        </>
+                      ) : (
+                        <button
+                          type="button"
+                          id={`builder-pick-${cat.toLowerCase()}`}
+                          onClick={() => setActiveCategoryModal(cat)}
+                          className="inline-flex items-center gap-1.5 border border-[#2D81FF]/45 bg-[#2D81FF]/10 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#74AAFF] hover:bg-[#2D81FF] hover:text-white transition-colors cursor-pointer"
+                        >
+                          <Plus className="h-3.5 w-3.5" />
+                          <span>Pilih</span>
+                        </button>
+                      )}
                     </div>
                   </div>
                 );
@@ -758,42 +759,34 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             </div>
           </div>
 
-          {/* Budget Allocation Breakdown Bar (Inspired by PCPartPicker & Pangoly) */}
+          {/* Slim Budget Breakdown Strip */}
           {budgetBreakdown.length > 0 && (
-            <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <PieChart className="h-4 w-4 text-sky-400" />
-                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                    Proporsi Alokasi Anggaran
-                  </h2>
-                </div>
-                <span className="font-mono text-xs font-semibold text-slate-400">
-                  Total {formatIDR(totalPrice)}
+            <div className="border border-white/[0.09] bg-[#0B0E14] p-4 space-y-3">
+              <div className="flex items-center justify-between font-mono text-[10px] font-semibold uppercase tracking-[0.14em]">
+                <span className="inline-flex items-center gap-1.5 text-[#F2F1EE]/75">
+                  <PieChart className="h-3.5 w-3.5 text-[#74AAFF]" />
+                  Proporsi Anggaran
                 </span>
+                <span className="text-[#F2F1EE]/45">{formatIDR(totalPrice)}</span>
               </div>
 
-              {/* Stacked Horizontal Bar */}
-              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-900 p-0.5 gap-0.5">
+              <div className="flex h-2 w-full overflow-hidden bg-white/[0.06] gap-0.5">
                 {budgetBreakdown.map((slice) => (
                   <div
                     key={slice.category}
-                    className={`h-full first:rounded-l-full last:rounded-r-full transition-all duration-500 ${slice.colorClass}`}
+                    className={`h-full transition-all duration-500 ${slice.colorClass}`}
                     style={{ width: `${slice.percent}%` }}
                     title={`${slice.label}: ${formatIDR(slice.amount)} (${slice.percent}%)`}
                   />
                 ))}
               </div>
 
-              {/* Compact Legend */}
-              <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11px]">
+              <div className="flex flex-wrap gap-x-4 gap-y-1.5 font-mono text-[11px]">
                 {budgetBreakdown.map((slice) => (
                   <div key={slice.category} className="flex items-center gap-1.5">
-                    <span className={`h-2 w-2 rounded-full ${slice.colorClass}`} />
-                    <span className="font-medium text-slate-300">{slice.label}</span>
-                    <span className="font-mono font-bold text-slate-100">
-                      {slice.percent}%
-                    </span>
+                    <span className={`h-2 w-2 ${slice.colorClass}`} />
+                    <span className="text-[#F2F1EE]/60">{slice.label}</span>
+                    <span className="font-bold text-[#F2F1EE]">{slice.percent}%</span>
                   </div>
                 ))}
               </div>
@@ -801,40 +794,21 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
           )}
         </div>
 
-        {/* RIGHT COLUMN (5 cols): Interactive Visualizer, FPS Estimator, Compatibility & Export Panel */}
-        <div className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-20">
-          {/* 0. Interactive PC Chassis Blueprint Visualizer (Inspired by BuildCores & Corsair) */}
-          <RigBlueprintVisualizer
-            selections={selections}
-            compatibility={compatibility}
-            onSelectCategory={(cat) => {
-              if (cat === 'Storage') {
-                setStorageEditSlotIndex(undefined);
-              }
-              setActiveCategoryModal(cat);
-            }}
-          />
-
-          {/* 1. Save, Share & Export Actions Card (PRD Section 4.D) */}
-          <div className="surface-card rounded-2xl p-4 space-y-3.5">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
-                Simpan, Ekspor & Bagikan
-              </span>
-              <span className="font-mono text-xs font-semibold text-sky-400">
-                {formatIDR(totalPrice)}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 gap-2.5">
+        {/* =================================================================
+            RIGHT COLUMN: COMPACT PINNED TABBED INSPECTOR (Fits in 1 Screen!)
+            ================================================================= */}
+        <aside className="lg:col-span-5 xl:col-span-4 space-y-4 lg:sticky lg:top-20">
+          {/* Sleek Export & Share Action Strip */}
+          <div className="border border-white/[0.1] bg-[#0B0E14] p-3 space-y-2.5">
+            <div className="grid grid-cols-3 gap-2">
               <button
                 type="button"
                 id="builder-export-png-btn"
                 onClick={() => setExportModalOpen(true)}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-sky-500 px-3 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400 transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 bg-[#F2F1EE] py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#08090C] hover:bg-[#2D81FF] hover:text-white transition-colors cursor-pointer"
               >
-                <ImageIcon className="h-4 w-4" />
-                <span>Build Card (PNG)</span>
+                <ImageIcon className="h-3.5 w-3.5" />
+                <span>PNG</span>
               </button>
 
               <button
@@ -851,33 +825,27 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                       : undefined,
                   })
                 }
-                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-800 px-3 py-2.5 text-xs font-semibold text-slate-100 hover:bg-slate-700 transition-colors"
+                className="inline-flex items-center justify-center gap-1.5 border border-white/[0.14] bg-white/[0.02] py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#F2F1EE] hover:border-[#2D81FF] transition-colors cursor-pointer"
               >
-                <FileText className="h-4 w-4 text-sky-400" />
-                <span>Dokumen PDF</span>
+                <FileText className="h-3.5 w-3.5 text-[#74AAFF]" />
+                <span>PDF</span>
+              </button>
+
+              <button
+                type="button"
+                id="builder-save-share-link-btn"
+                disabled={savingShareLink}
+                onClick={handleSaveShareableLink}
+                className="inline-flex items-center justify-center gap-1.5 border border-white/[0.14] bg-white/[0.02] py-2.5 font-mono text-[10px] font-bold uppercase tracking-[0.1em] text-[#F2F1EE] hover:border-[#2D81FF] disabled:opacity-50 transition-colors cursor-pointer"
+              >
+                <Share2 className="h-3.5 w-3.5 text-[#74AAFF]" />
+                <span>{savingShareLink ? '...' : 'Share'}</span>
               </button>
             </div>
 
-            <button
-              type="button"
-              id="builder-save-share-link-btn"
-              disabled={savingShareLink}
-              onClick={handleSaveShareableLink}
-              className="flex w-full items-center justify-center gap-2 rounded-lg border border-slate-700 bg-slate-900 py-2.5 text-xs font-semibold text-slate-200 hover:border-sky-500/50 hover:bg-slate-800 disabled:opacity-50 transition-colors"
-            >
-              <Share2 className="h-4 w-4 text-sky-400" />
-              <span>
-                {savingShareLink
-                  ? 'Menyimpan Tautan...'
-                  : 'Buat Shareable Link (/build/[slug])'}
-              </span>
-            </button>
-
             {sharedSlug && (
-              <div className="flex items-center justify-between gap-2 rounded-lg border border-emerald-500/30 bg-emerald-950/20 px-3 py-2 text-xs">
-                <div className="truncate font-mono text-emerald-300">
-                  /build/{sharedSlug}
-                </div>
+              <div className="flex items-center justify-between gap-2 border border-emerald-500/30 bg-emerald-500/[0.08] px-2.5 py-1.5 font-mono text-[11px]">
+                <span className="truncate text-emerald-300">/build/{sharedSlug}</span>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
@@ -887,23 +855,14 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                       setCopiedLink(true);
                       setTimeout(() => setCopiedLink(false), 2500);
                     }}
-                    className="inline-flex items-center gap-1 rounded bg-slate-800 px-2 py-1 text-[11px] font-medium text-slate-200 hover:bg-slate-700"
+                    className="px-1.5 py-0.5 border border-white/15 text-[10px] text-white hover:border-white/40 cursor-pointer"
                   >
-                    {copiedLink ? (
-                      <>
-                        <Check className="h-3 w-3 text-emerald-400" />
-                        <span>Tersalin</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" />
-                        <span>Salin</span>
-                      </>
-                    )}
+                    {copiedLink ? <Check className="h-3 w-3 text-emerald-400" /> : <Copy className="h-3 w-3" />}
                   </button>
                   <Link
                     href={`/build/${sharedSlug}`}
-                    className="inline-flex items-center gap-1 rounded bg-sky-500/20 px-2 py-1 text-[11px] font-semibold text-sky-300 hover:bg-sky-500/30"
+                    prefetch={false}
+                    className="inline-flex items-center gap-1 text-[10px] font-bold text-[#74AAFF] hover:text-white"
                   >
                     <span>Buka</span>
                     <ExternalLink className="h-3 w-3" />
@@ -913,417 +872,386 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             )}
           </div>
 
-          {/* 2. Mesin Validasi Kompatibilitas & Physical Clearance Panel (PRD Section 4.B) */}
-          <div className="surface-card rounded-2xl p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2">
-                <Ruler className="h-4 w-4 text-sky-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                  Mesin Validasi Kompatibilitas
-                </h2>
-              </div>
-              <span
-                className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
-                  compatibility.status === 'Aman'
-                    ? 'bg-emerald-500/15 text-emerald-400'
-                    : compatibility.status === 'Peringatan'
-                    ? 'bg-amber-500/15 text-amber-400'
-                    : 'bg-rose-500/15 text-rose-400'
+          {/* Tabbed Inspector Panel */}
+          <div className="border border-white/[0.1] bg-[#0B0E14]">
+            {/* Tab Bar */}
+            <div className="grid grid-cols-3 border-b border-white/[0.09] bg-[#07090F]">
+              <button
+                type="button"
+                onClick={() => setActiveTab('skema')}
+                className={`flex items-center justify-center gap-1.5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.12em] border-b-2 transition-colors cursor-pointer ${
+                  activeTab === 'skema'
+                    ? 'border-[#2D81FF] text-[#F2F1EE] bg-[#0B0E14]'
+                    : 'border-transparent text-[#F2F1EE]/45 hover:text-white'
                 }`}
               >
-                {compatibility.status}
-              </span>
-            </div>
+                <Layers className="h-3.5 w-3.5" />
+                <span>Skema</span>
+              </button>
 
-            {/* Physical & Electrical Telemetry Bars */}
-            <div className="space-y-2.5 text-xs">
-              {/* Socket Check */}
-              <div className="flex items-center justify-between rounded-lg bg-slate-900/70 px-3 py-2 border border-slate-800/80">
-                <span className="text-slate-400">Socket CPU ↔ Mobo</span>
-                <span className="font-mono font-semibold text-slate-200">
-                  {selections.CPU && selections.Motherboard ? (
-                    compatibility.physicalChecks.socketMatch ? (
-                      <span className="text-emerald-400">
-                        {selections.CPU.component.specs.socket} Cocok ✓
-                      </span>
-                    ) : (
-                      <span className="text-rose-400">
-                        {selections.CPU.component.specs.socket} ≠{' '}
-                        {selections.Motherboard.component.specs.socket} ✗
-                      </span>
-                    )
-                  ) : (
-                    <span className="text-slate-500">Menunggu CPU & Mobo</span>
-                  )}
-                </span>
-              </div>
-
-              {/* DDR Check */}
-              <div className="flex items-center justify-between rounded-lg bg-slate-900/70 px-3 py-2 border border-slate-800/80">
-                <span className="text-slate-400">Memori RAM ↔ Mobo</span>
-                <span className="font-mono font-semibold text-slate-200">
-                  {selections.RAM && selections.Motherboard ? (
-                    compatibility.physicalChecks.ddrMatch &&
-                    compatibility.physicalChecks.ramSlotFit ? (
-                      <span className="text-emerald-400">
-                        {selections.RAM.component.specs.ddr_type} (
-                        {(selections.RAM.component.specs.modules || 2) *
-                          selections.RAM.quantity}
-                        /{selections.Motherboard.component.specs.ram_slots} Slot) ✓
-                      </span>
-                    ) : (
-                      <span className="text-rose-400">Konflik DDR / Slot ✗</span>
-                    )
-                  ) : (
-                    <span className="text-slate-500">Menunggu RAM & Mobo</span>
-                  )}
-                </span>
-              </div>
-
-              {/* GPU Length vs Case Max Bar */}
-              {gpuLen > 0 && maxGpuLen > 0 && (
-                <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Dimensi Panjang GPU ↔ Casing</span>
-                    <span
-                      className={`font-mono font-semibold ${
-                        gpuLen <= maxGpuLen ? 'text-emerald-400' : 'text-rose-400'
-                      }`}
-                    >
-                      {gpuLen}mm / {maxGpuLen}mm
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className={`h-full rounded-full ${
-                        gpuLen <= maxGpuLen ? 'bg-emerald-400' : 'bg-rose-500'
-                      }`}
-                      style={{
-                        width: `${Math.min(100, Math.round((gpuLen / maxGpuLen) * 100))}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* Cooler Height vs Case Max Bar */}
-              {coolerHeight > 0 && maxCoolerHeight > 0 && (
-                <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Tinggi Cooler ↔ Casing</span>
-                    <span
-                      className={`font-mono font-semibold ${
-                        coolerHeight <= maxCoolerHeight
-                          ? 'text-emerald-400'
-                          : 'text-rose-400'
-                      }`}
-                    >
-                      {coolerHeight}mm / {maxCoolerHeight}mm
-                    </span>
-                  </div>
-                  <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                    <div
-                      className={`h-full rounded-full ${
-                        coolerHeight <= maxCoolerHeight
-                          ? 'bg-sky-400'
-                          : 'bg-rose-500'
-                      }`}
-                      style={{
-                        width: `${Math.min(
-                          100,
-                          Math.round((coolerHeight / maxCoolerHeight) * 100)
-                        )}%`,
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-
-              {/* PSU Load & Headroom Bar */}
-              {compatibility.estimatedWattage > 0 && (
-                <div className="rounded-lg bg-slate-900/70 p-2.5 border border-slate-800/80 space-y-1.5">
-                  <div className="flex items-center justify-between text-[11px]">
-                    <span className="text-slate-400">Beban TDP Sistem ↔ PSU</span>
-                    <span className="font-mono font-semibold text-amber-400">
-                      {compatibility.estimatedWattage}W{' '}
-                      {compatibility.psuCapacityWattage > 0
-                        ? `/ ${compatibility.psuCapacityWattage}W PSU`
-                        : `(Rec. ${compatibility.recommendedPsuWattage}W)`}
-                    </span>
-                  </div>
-                  {compatibility.psuCapacityWattage > 0 && (
-                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-                      <div
-                        className={`h-full rounded-full ${
-                          compatibility.psuCapacityWattage >=
-                          compatibility.estimatedWattage * 1.2
-                            ? 'bg-emerald-400'
-                            : compatibility.psuCapacityWattage >=
-                              compatibility.estimatedWattage
-                            ? 'bg-amber-400'
-                            : 'bg-rose-500'
-                        }`}
-                        style={{
-                          width: `${Math.min(
-                            100,
-                            Math.round(
-                              (compatibility.estimatedWattage /
-                                compatibility.psuCapacityWattage) *
-                                100
-                            )
-                          )}%`,
-                        }}
-                      />
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {/* Detailed Issues List */}
-            {compatibility.issues.length === 0 ? (
-              <div className="flex items-start gap-2.5 rounded-lg border border-emerald-500/25 bg-emerald-950/15 p-3 text-xs text-emerald-300">
-                <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
-                <span>
-                  {hasAnyComponent
-                    ? 'Seluruh komponen yang dipilih kompatibel secara teknis, dimensi fisik (mm), dan margin daya.'
-                    : 'Pilih komponen di sebelah kiri untuk memulai pemeriksaan kompatibilitas otomatis.'}
-                </span>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {compatibility.issues.map((issue) => (
-                  <div
-                    key={issue.id}
-                    className={`rounded-lg border p-3 text-xs ${
-                      issue.severity === 'error'
-                        ? 'border-rose-500/40 bg-rose-950/20 text-rose-200'
-                        : issue.severity === 'warning'
-                        ? 'border-amber-500/40 bg-amber-950/20 text-amber-200'
-                        : 'border-sky-500/30 bg-sky-950/20 text-sky-200'
+              <button
+                type="button"
+                onClick={() => setActiveTab('cek')}
+                className={`flex items-center justify-center gap-1.5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.12em] border-b-2 transition-colors cursor-pointer ${
+                  activeTab === 'cek'
+                    ? 'border-[#2D81FF] text-[#F2F1EE] bg-[#0B0E14]'
+                    : 'border-transparent text-[#F2F1EE]/45 hover:text-white'
+                }`}
+              >
+                <Ruler className="h-3.5 w-3.5" />
+                <span>Cek</span>
+                {issueCount > 0 && (
+                  <span
+                    className={`px-1 text-[9px] font-bold ${
+                      hasErrors
+                        ? 'bg-rose-500/25 text-rose-300'
+                        : 'bg-amber-500/25 text-amber-300'
                     }`}
                   >
-                    <div className="flex items-center gap-1.5 font-bold">
-                      {issue.severity === 'error' ? (
-                        <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
-                      ) : issue.severity === 'warning' ? (
-                        <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
-                      ) : (
-                        <Info className="h-3.5 w-3.5 shrink-0 text-sky-400" />
-                      )}
-                      <span>{issue.title}</span>
-                    </div>
-                    <p className="mt-1 text-[11px] leading-relaxed opacity-90">
-                      {issue.message}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
+                    {issueCount}
+                  </span>
+                )}
+              </button>
 
-          {/* 3. Kalkulator Skor Bottleneck Panel (PRD Section 4.C) */}
-          <div className="surface-card rounded-2xl p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2">
-                <Gauge className="h-4 w-4 text-sky-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                  Analisis Skor Bottleneck
-                </h2>
-              </div>
-              {bottleneck.limiter !== 'Incomplete' && (
-                <span
-                  className={`rounded-full px-2.5 py-0.5 font-mono text-xs font-bold ${
-                    bottleneck.severity === 'Optimal'
-                      ? 'bg-emerald-500/15 text-emerald-400'
-                      : bottleneck.severity === 'Ringan'
-                      ? 'bg-sky-500/15 text-sky-400'
-                      : bottleneck.severity === 'Sedang'
-                      ? 'bg-amber-500/15 text-amber-400'
-                      : 'bg-rose-500/15 text-rose-400'
-                  }`}
-                >
-                  {bottleneck.percentage}% • {bottleneck.severity}
-                </span>
+              <button
+                type="button"
+                onClick={() => setActiveTab('performa')}
+                className={`flex items-center justify-center gap-1.5 py-3 font-mono text-[10px] font-bold uppercase tracking-[0.12em] border-b-2 transition-colors cursor-pointer ${
+                  activeTab === 'performa'
+                    ? 'border-[#2D81FF] text-[#F2F1EE] bg-[#0B0E14]'
+                    : 'border-transparent text-[#F2F1EE]/45 hover:text-white'
+                }`}
+              >
+                <Gamepad2 className="h-3.5 w-3.5" />
+                <span>FPS &amp; Skor</span>
+              </button>
+            </div>
+
+            {/* Active Tab Content */}
+            <div className="p-4 sm:p-5">
+              {/* TAB 1: INTERACTIVE SCHEMATIC */}
+              {activeTab === 'skema' && (
+                <RigBlueprintVisualizer
+                  selections={selections}
+                  compatibility={compatibility}
+                  onSelectCategory={(cat) => {
+                    if (cat === 'Storage') setStorageEditSlotIndex(undefined);
+                    setActiveCategoryModal(cat);
+                  }}
+                />
               )}
-            </div>
 
-            {/* Target Scenario / Resolution Selector */}
-            <div>
-              <label className="text-[11px] font-medium text-slate-400">
-                Target Resolusi &amp; Skenario Beban Kerja:
-              </label>
-              <div className="mt-1.5 grid grid-cols-2 gap-1.5">
-                {RESOLUTIONS.map((res) => (
-                  <button
-                    key={res}
-                    type="button"
-                    onClick={() => setTargetResolution(res)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors cursor-pointer ${
-                      targetResolution === res
-                        ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                        : 'border-white/[0.07] bg-slate-950/60 text-slate-400 hover:text-slate-200'
-                    }`}
-                  >
-                    {res}
-                  </button>
-                ))}
-              </div>
-            </div>
+              {/* TAB 2: COMPATIBILITY & CLEARANCE */}
+              {activeTab === 'cek' && (
+                <div className="space-y-4">
+                  <div className="space-y-2 text-xs">
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+                      <span className="text-[#F2F1EE]/55">Socket CPU ↔ Mobo</span>
+                      <span className="font-mono font-semibold">
+                        {selections.CPU && selections.Motherboard ? (
+                          compatibility.physicalChecks.socketMatch ? (
+                            <span className="text-emerald-400">
+                              {selections.CPU.component.specs.socket} ✓
+                            </span>
+                          ) : (
+                            <span className="text-rose-400">
+                              {selections.CPU.component.specs.socket} ≠{' '}
+                              {selections.Motherboard.component.specs.socket} ✗
+                            </span>
+                          )
+                        ) : (
+                          <span className="text-[#F2F1EE]/30">—</span>
+                        )}
+                      </span>
+                    </div>
 
-            {/* CPU vs GPU Score Comparison Bars */}
-            <div className="space-y-2.5 rounded-xl border border-white/[0.06] bg-slate-950/70 p-3 text-xs">
-              <div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">
-                    Skor Performa CPU{' '}
-                    {selections.CPU ? `(${selections.CPU.component.brand})` : ''}
-                  </span>
-                  <span className="font-mono font-bold text-slate-200">
-                    {bottleneck.cpuScore}/100
-                  </span>
-                </div>
-                <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-sky-400 transition-all"
-                    style={{ width: `${bottleneck.cpuScore}%` }}
-                  />
-                </div>
-              </div>
+                    <div className="flex items-center justify-between border-b border-white/[0.06] pb-2">
+                      <span className="text-[#F2F1EE]/55">Memori RAM ↔ Mobo</span>
+                      <span className="font-mono font-semibold">
+                        {selections.RAM && selections.Motherboard ? (
+                          compatibility.physicalChecks.ddrMatch &&
+                          compatibility.physicalChecks.ramSlotFit ? (
+                            <span className="text-emerald-400">
+                              {selections.RAM.component.specs.ddr_type} (
+                              {(selections.RAM.component.specs.modules || 2) *
+                                selections.RAM.quantity}
+                              /{selections.Motherboard.component.specs.ram_slots} slot) ✓
+                            </span>
+                          ) : (
+                            <span className="text-rose-400">Konflik ✗</span>
+                          )
+                        ) : (
+                          <span className="text-[#F2F1EE]/30">—</span>
+                        )}
+                      </span>
+                    </div>
 
-              <div>
-                <div className="flex justify-between text-[11px]">
-                  <span className="text-slate-400">
-                    Skor Performa GPU{' '}
-                    {selections.GPU ? `(${selections.GPU.component.brand})` : ''}
-                  </span>
-                  <span className="font-mono font-bold text-slate-200">
-                    {bottleneck.gpuScore}/100
-                  </span>
-                </div>
-                <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-slate-800">
-                  <div
-                    className="h-full rounded-full bg-emerald-400 transition-all"
-                    style={{ width: `${bottleneck.gpuScore}%` }}
-                  />
-                </div>
-              </div>
-            </div>
-
-            {/* Diagnostic Explanation */}
-            <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-3 space-y-1.5">
-              <div className="text-xs font-bold text-slate-100">
-                {bottleneck.headline}
-              </div>
-              <p className="text-[11px] leading-relaxed text-slate-300">
-                {bottleneck.explanation}
-              </p>
-              <p className="border-t border-white/[0.06] pt-2 text-[11px] text-sky-400">
-                <strong>Rekomendasi:</strong> {bottleneck.recommendation}
-              </p>
-            </div>
-          </div>
-
-          {/* 4. Live Game FPS Estimator Panel (Inspired by NZXT BLD & BuildCores) */}
-          <div className="surface-card rounded-2xl p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
-              <div className="flex items-center gap-2">
-                <Gamepad2 className="h-4 w-4 text-emerald-400" />
-                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
-                  Estimasi FPS Game
-                </h2>
-              </div>
-              <span className="rounded-md bg-slate-900 border border-white/[0.07] px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
-                {targetResolution === 'Produktivitas / Workstation'
-                  ? '1440p Ref'
-                  : targetResolution.replace(' Gaming', '')}
-              </span>
-            </div>
-
-            {fpsEstimates.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-4 text-center text-xs text-slate-400">
-                Pilih <strong>CPU</strong> &amp; <strong>GPU</strong> untuk melihat estimasi FPS
-                pada 6 judul game populer (Valorant, CS2, Cyberpunk 2077, Black Myth: Wukong).
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {fpsEstimates.map((game) => {
-                  const pct = Math.min(100, Math.round((game.fps / game.maxBarFps) * 100));
-                  const barTone =
-                    game.fps >= 120
-                      ? 'bg-emerald-400'
-                      : game.fps >= 60
-                      ? 'bg-sky-400'
-                      : 'bg-amber-400';
-
-                  return (
-                    <div key={game.id} className="space-y-1">
-                      <div className="flex items-center justify-between text-xs">
-                        <div className="flex items-center gap-1.5 min-w-0">
-                          <span className="font-semibold text-slate-200 truncate">
-                            {game.title}
-                          </span>
-                          <span className="text-[10px] text-slate-500 hidden sm:inline">
-                            {game.preset}
+                    {gpuLen > 0 && maxGpuLen > 0 && (
+                      <div className="space-y-1 pt-1">
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span className="text-[#F2F1EE]/55">Panjang GPU</span>
+                          <span className={gpuLen <= maxGpuLen ? 'text-emerald-400' : 'text-rose-400'}>
+                            {gpuLen} / {maxGpuLen}mm
                           </span>
                         </div>
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <span className="font-mono text-xs font-bold text-slate-100">
-                            {game.fps} FPS
-                          </span>
+                        <div className="h-1 bg-white/[0.08]">
+                          <div
+                            className={`h-full ${gpuLen <= maxGpuLen ? 'bg-emerald-400' : 'bg-rose-500'}`}
+                            style={{ width: `${Math.min(100, Math.round((gpuLen / maxGpuLen) * 100))}%` }}
+                          />
                         </div>
                       </div>
-                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+                    )}
+
+                    {coolerHeight > 0 && maxCoolerHeight > 0 && (
+                      <div className="space-y-1 pt-1">
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span className="text-[#F2F1EE]/55">Tinggi Cooler</span>
+                          <span className={coolerHeight <= maxCoolerHeight ? 'text-emerald-400' : 'text-rose-400'}>
+                            {coolerHeight} / {maxCoolerHeight}mm
+                          </span>
+                        </div>
+                        <div className="h-1 bg-white/[0.08]">
+                          <div
+                            className={`h-full ${coolerHeight <= maxCoolerHeight ? 'bg-[#2D81FF]' : 'bg-rose-500'}`}
+                            style={{ width: `${Math.min(100, Math.round((coolerHeight / maxCoolerHeight) * 100))}%` }}
+                          />
+                        </div>
+                      </div>
+                    )}
+
+                    {compatibility.estimatedWattage > 0 && (
+                      <div className="space-y-1 pt-1">
+                        <div className="flex items-center justify-between font-mono text-[11px]">
+                          <span className="text-[#F2F1EE]/55 inline-flex items-center gap-1">
+                            <Zap className="h-3 w-3 text-amber-400" /> Beban Daya
+                          </span>
+                          <span className="text-amber-400 font-semibold">
+                            {compatibility.estimatedWattage}W
+                            {compatibility.psuCapacityWattage > 0
+                              ? ` / ${compatibility.psuCapacityWattage}W`
+                              : ` (Rec. ${compatibility.recommendedPsuWattage}W)`}
+                          </span>
+                        </div>
+                        {compatibility.psuCapacityWattage > 0 && (
+                          <div className="h-1 bg-white/[0.08]">
+                            <div
+                              className={`h-full ${
+                                compatibility.psuCapacityWattage >= compatibility.estimatedWattage * 1.2
+                                  ? 'bg-emerald-400'
+                                  : compatibility.psuCapacityWattage >= compatibility.estimatedWattage
+                                  ? 'bg-amber-400'
+                                  : 'bg-rose-500'
+                              }`}
+                              style={{
+                                width: `${Math.min(
+                                  100,
+                                  Math.round(
+                                    (compatibility.estimatedWattage / compatibility.psuCapacityWattage) * 100
+                                  )
+                                )}%`,
+                              }}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Issue Callouts */}
+                  {compatibility.issues.length === 0 ? (
+                    <div className="flex items-start gap-2.5 border border-emerald-500/25 bg-emerald-500/[0.07] p-3 text-xs text-emerald-300">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400 mt-0.5" />
+                      <span>
+                        {hasAnyComponent
+                          ? 'Semua komponen lolos cek socket, memori, ukuran fisik (mm), dan margin daya.'
+                          : 'Mulai pilih komponen di sebelah kiri untuk melihat hasil validasi.'}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="space-y-2 max-h-64 overflow-y-auto pr-1">
+                      {compatibility.issues.map((issue) => (
                         <div
-                          className={`h-full rounded-full transition-all duration-500 ${barTone}`}
-                          style={{ width: `${pct}%` }}
+                          key={issue.id}
+                          className={`border p-3 text-xs ${
+                            issue.severity === 'error'
+                              ? 'border-rose-500/40 bg-rose-500/[0.08] text-rose-200'
+                              : issue.severity === 'warning'
+                              ? 'border-amber-500/40 bg-amber-500/[0.08] text-amber-200'
+                              : 'border-[#2D81FF]/35 bg-[#2D81FF]/[0.08] text-[#CFE2FF]'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5 font-bold">
+                            {issue.severity === 'error' ? (
+                              <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                            ) : issue.severity === 'warning' ? (
+                              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+                            ) : (
+                              <Info className="h-3.5 w-3.5 shrink-0 text-[#74AAFF]" />
+                            )}
+                            <span>{issue.title}</span>
+                          </div>
+                          <p className="mt-1 text-[11px] leading-relaxed opacity-85">
+                            {issue.message}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* TAB 3: FPS & BOTTLENECK */}
+              {activeTab === 'performa' && (
+                <div className="space-y-4">
+                  {/* Resolution Switcher */}
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {RESOLUTIONS.map((res) => (
+                      <button
+                        key={res}
+                        type="button"
+                        onClick={() => setTargetResolution(res)}
+                        className={`border px-2 py-1.5 font-mono text-[10px] font-bold uppercase tracking-[0.06em] transition-colors cursor-pointer ${
+                          targetResolution === res
+                            ? 'border-[#2D81FF] bg-[#2D81FF] text-white'
+                            : 'border-white/[0.1] text-[#F2F1EE]/55 hover:text-white'
+                        }`}
+                      >
+                        {res === 'Produktivitas / Workstation'
+                          ? 'Workstation'
+                          : res.replace(' Gaming', '')}
+                      </button>
+                    ))}
+                  </div>
+
+                  {/* Compact Bottleneck Radial Readout */}
+                  <div className="flex items-center gap-4 border border-white/[0.08] bg-[#070A10] p-3">
+                    <div className="relative h-20 w-20 shrink-0">
+                      <svg className="h-full w-full -rotate-90" viewBox="0 0 100 100">
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="42"
+                          stroke="rgba(242,241,238,0.08)"
+                          strokeWidth="6"
+                          fill="none"
                         />
+                        <circle
+                          cx="50"
+                          cy="50"
+                          r="42"
+                          stroke={ringColor}
+                          strokeWidth="6"
+                          fill="none"
+                          strokeDasharray={circumference}
+                          strokeDashoffset={
+                            bottleneck.limiter === 'Incomplete' ? circumference : strokeDashoffset
+                          }
+                          className="transition-all duration-500"
+                        />
+                      </svg>
+                      <div className="absolute inset-0 flex flex-col items-center justify-center">
+                        <span className="font-mono text-base font-bold text-[#F2F1EE]">
+                          {bottleneck.limiter === 'Incomplete' ? '—' : `${bottleneck.percentage}%`}
+                        </span>
                       </div>
                     </div>
-                  );
-                })}
-                <p className="pt-1 text-[10px] leading-relaxed text-slate-500">
-                  *Estimasi rata-rata FPS berdasarkan indeks performa CPU/GPU &amp; konfigurasi RAM
-                  pada preset grafis High–Ultra (tanpa Frame Generation).
-                </p>
-              </div>
-            )}
+
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <div className="flex items-center gap-1.5 font-mono text-[10px] font-bold uppercase" style={{ color: ringColor }}>
+                        <Gauge className="h-3 w-3" />
+                        <span>{bottleneck.severity}</span>
+                      </div>
+                      <div className="text-xs font-semibold text-[#F2F1EE] line-clamp-2">
+                        {bottleneck.headline}
+                      </div>
+                      <div className="font-mono text-[10px] text-[#F2F1EE]/45">
+                        CPU {bottleneck.cpuScore} • GPU {bottleneck.gpuScore}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Game FPS Bars */}
+                  {fpsEstimates.length === 0 ? (
+                    <div className="border border-dashed border-white/[0.12] p-4 text-center text-xs text-[#F2F1EE]/45">
+                      Pilih <strong>CPU</strong> &amp; <strong>GPU</strong> untuk melihat estimasi FPS game.
+                    </div>
+                  ) : (
+                    <div className="space-y-2.5">
+                      {fpsEstimates.map((game) => {
+                        const pct = Math.min(100, Math.round((game.fps / game.maxBarFps) * 100));
+                        return (
+                          <div key={game.id} className="space-y-1">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="text-[#F2F1EE]/80 font-medium truncate">
+                                {game.title}
+                              </span>
+                              <span className="font-mono font-bold text-[#F2F1EE]">
+                                ~{game.fps} FPS
+                              </span>
+                            </div>
+                            <div className="h-1 bg-white/[0.08]">
+                              <div
+                                className="h-full transition-all duration-500"
+                                style={{
+                                  width: `${pct}%`,
+                                  backgroundColor:
+                                    game.fps >= 120
+                                      ? '#34d399'
+                                      : game.fps >= 60
+                                      ? '#2d81ff'
+                                      : '#fbbf24',
+                                }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {bottleneck.limiter !== 'Incomplete' && (
+                    <p className="border-t border-white/[0.06] pt-2.5 text-[11px] leading-relaxed text-[#74AAFF]">
+                      {bottleneck.recommendation}
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
-        </div>
+        </aside>
       </div>
 
-      {/* Responsive Mobile Sticky Bottom Summary Bar (PRD Section 7) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/[0.08] bg-[#07090F]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
+      {/* Mobile Sticky Bottom Bar */}
+      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/[0.1] bg-[#08090C]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 font-mono text-[10px]">
               <span
-                className={`inline-block h-2 w-2 rounded-full ${
+                className={`h-2 w-2 rounded-full ${
                   compatibility.status === 'Aman'
                     ? 'bg-emerald-400'
-                    : compatibility.status === 'Peringatan'
+                    : hasWarnings
                     ? 'bg-amber-400'
                     : 'bg-rose-500'
                 }`}
               />
-              <span className="text-[11px] font-semibold text-slate-300">
+              <span className="text-[#F2F1EE]/70">
                 {compatibility.status} • {compatibility.estimatedWattage}W
               </span>
             </div>
-            <div className="font-mono text-base font-bold text-sky-400">
+            <div className="font-mono text-base font-bold text-[#F2F1EE]">
               {formatIDR(totalPrice)}
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setExportModalOpen(true)}
-              className="rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950"
-            >
-              Ekspor PNG / PDF
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setExportModalOpen(true)}
+            className="bg-[#F2F1EE] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] text-[#08090C]"
+          >
+            Ekspor
+          </button>
         </div>
       </div>
 
@@ -1338,7 +1266,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
         onSelect={(comp) => {
           selectComponent(comp, storageEditSlotIndex);
           setSharedSlug(null);
-          showToast(`${comp.name} ditambahkan ke rakitan.`);
+          showToast(`${comp.name} ditambahkan.`);
         }}
         onClose={() => {
           setActiveCategoryModal(null);
@@ -1352,7 +1280,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
         onApplyBuild={(newSelections, title, resolution) => {
           loadSelections(newSelections, title, resolution);
           setSharedSlug(null);
-          showToast(`Rakitan otomatis "${title}" berhasil diterapkan!`);
+          showToast(`Rakitan "${title}" diterapkan!`);
         }}
         onClose={() => setAutoBuildOpen(false)}
       />

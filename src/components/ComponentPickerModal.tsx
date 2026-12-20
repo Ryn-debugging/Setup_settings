@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   X,
   Search,
@@ -46,6 +46,22 @@ export function ComponentPickerModal({
   const [selectedBrand, setSelectedBrand] = useState<string>('ALL');
   const [sortBy, setSortBy] = useState<SortOption>('price-asc');
 
+  // Reset filters when opening a different category
+  useEffect(() => {
+    setSearchQuery('');
+    setSelectedBrand('ALL');
+  }, [category, isOpen]);
+
+  // Escape key closes modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   const categoryItems = useMemo(() => {
     if (!category) return [];
     return catalog.filter((c) => c.category === category);
@@ -88,7 +104,6 @@ export function ComponentPickerModal({
         return true;
       })
       .sort((a, b) => {
-        // Always prioritize compatible items first when "Show All" is active
         if (a.compatible !== b.compatible) {
           return a.compatible ? -1 : 1;
         }
@@ -121,140 +136,136 @@ export function ComponentPickerModal({
       role="dialog"
       aria-modal="true"
       aria-labelledby="picker-modal-title"
+      onClick={(e) => {
+        if (e.target === e.currentTarget) onClose();
+      }}
     >
-      <div className="surface-card flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl">
+      <div className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden border border-white/[0.14] bg-[#0A0D13] shadow-2xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.09] px-5 py-4 bg-[#07090E]">
           <div>
+            <div className="font-mono text-[10px] font-semibold uppercase tracking-[0.18em] text-[#74AAFF]">
+              Komponen • {meta.shortLabel}
+            </div>
             <h2
               id="picker-modal-title"
-              className="font-display text-lg font-bold tracking-tight text-slate-100"
+              className="font-archivo text-lg font-bold tracking-tight text-[#F2F1EE] mt-0.5"
             >
               Pilih {meta.label}
             </h2>
-            <p className="text-xs text-slate-400 mt-0.5">{meta.description}</p>
           </div>
           <button
             type="button"
             id="picker-modal-close"
             onClick={onClose}
-            className="rounded-xl p-2 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 cursor-pointer"
+            className="border border-white/[0.12] p-2 text-[#F2F1EE]/65 hover:border-white/35 hover:text-white cursor-pointer"
             aria-label="Tutup modal pemilihan komponen"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
-        {/* Filter & Search Bar */}
-        <div className="flex flex-col gap-3 border-b border-slate-800 bg-slate-900/60 px-5 py-3.5">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            {/* Search input */}
+        {/* Clean Single-Row Filter Bar */}
+        <div className="space-y-3 border-b border-white/[0.08] bg-[#080B10] px-5 py-3.5">
+          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
             <div className="relative flex-1">
-              <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#F2F1EE]/40" />
               <input
                 type="text"
                 id="picker-search-input"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder={`Cari ${meta.shortLabel}, seri chipset, socket, atau spesifikasi...`}
-                className="w-full rounded-lg border border-slate-700 bg-slate-950/90 py-2 pl-9 pr-4 text-sm text-slate-100 placeholder-slate-500 focus:border-sky-500 focus:outline-none"
+                placeholder={`Cari ${meta.shortLabel}, chipset, socket...`}
+                className="w-full border border-white/[0.12] bg-[#05070B] py-2 pl-9 pr-3 text-xs text-[#F2F1EE] placeholder-[#F2F1EE]/35 focus:border-[#2D81FF] focus:outline-none"
               />
             </div>
 
-            {/* Smart Filter Toggle */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 id="picker-smart-filter-toggle"
                 onClick={() => onToggleSmartFilter(!smartFilterEnabled)}
-                className={`flex items-center gap-2 rounded-lg border px-3 py-2 text-xs font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 border px-3 py-2 font-mono text-[10px] font-bold uppercase tracking-[0.1em] transition-colors whitespace-nowrap cursor-pointer ${
                   smartFilterEnabled
-                    ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                    : 'border-slate-700 bg-slate-800 text-slate-300'
+                    ? 'border-emerald-500/45 bg-emerald-500/12 text-emerald-300'
+                    : 'border-white/[0.14] bg-white/[0.02] text-[#F2F1EE]/65 hover:text-white'
                 }`}
               >
-                <Filter className="h-3.5 w-3.5" />
-                <span>
-                  {smartFilterEnabled ? 'Smart Filter: Kompatibel Saja' : 'Tampilkan Semua'}
-                </span>
+                <Filter className="h-3 w-3" />
+                <span>{smartFilterEnabled ? 'Kompatibel Saja' : 'Semua Part'}</span>
               </button>
 
-              {/* Sort dropdown */}
-              <div className="flex items-center gap-1.5">
-                <SlidersHorizontal className="h-3.5 w-3.5 text-slate-400 hidden sm:inline" />
+              <div className="relative flex items-center">
+                <SlidersHorizontal className="pointer-events-none absolute left-2.5 h-3 w-3 text-[#F2F1EE]/40" />
                 <select
                   id="picker-sort-select"
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as SortOption)}
-                  className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs font-medium text-slate-200 focus:border-sky-500 focus:outline-none"
+                  className="border border-white/[0.12] bg-[#05070B] py-2 pl-7 pr-3 font-mono text-[11px] text-[#F2F1EE] focus:border-[#2D81FF] focus:outline-none cursor-pointer"
                 >
-                  <option value="price-asc">Harga: Terendah</option>
-                  <option value="price-desc">Harga: Tertinggi</option>
-                  <option value="score-desc">Skor Performa: Tertinggi</option>
-                  <option value="watt-asc">Daya (TDP): Terendah</option>
+                  <option value="price-asc">Harga Termurah</option>
+                  <option value="price-desc">Harga Tertinggi</option>
+                  <option value="score-desc">Skor Tertinggi</option>
+                  <option value="watt-asc">TDP Terendah</option>
                 </select>
               </div>
             </div>
           </div>
 
-          {/* Brand Pills + Smart Filter Info */}
+          {/* Brand Filter Chips + Hidden Count */}
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1">
               {brands.map((b) => (
                 <button
                   key={b}
                   type="button"
                   onClick={() => setSelectedBrand(b)}
-                  className={`rounded-md px-2.5 py-1 text-xs font-medium transition-colors ${
+                  className={`px-2.5 py-1 font-mono text-[10px] font-semibold uppercase tracking-[0.08em] transition-colors cursor-pointer ${
                     selectedBrand === b
-                      ? 'bg-sky-500 text-slate-950 font-semibold'
-                      : 'bg-slate-800/80 text-slate-300 hover:bg-slate-700'
+                      ? 'bg-[#2D81FF] text-white'
+                      : 'border border-white/[0.1] text-[#F2F1EE]/55 hover:border-white/30 hover:text-white'
                   }`}
                 >
-                  {b === 'ALL' ? 'Semua Brand' : b}
+                  {b === 'ALL' ? 'Semua' : b}
                 </button>
               ))}
             </div>
 
             {hiddenBySmartFilterCount > 0 && (
-              <div className="text-[11px] text-slate-400">
+              <div className="font-mono text-[10px] text-[#F2F1EE]/45">
                 {smartFilterEnabled ? (
-                  <span>
-                    Menyembunyikan{' '}
-                    <strong className="text-amber-400">{hiddenBySmartFilterCount}</strong> komponen
-                    tidak cocok.{' '}
+                  <>
+                    <span className="text-amber-400">{hiddenBySmartFilterCount}</span> tidak cocok disembunyikan •{' '}
                     <button
                       type="button"
                       onClick={() => onToggleSmartFilter(false)}
-                      className="text-sky-400 underline hover:text-sky-300"
+                      className="text-[#74AAFF] underline hover:text-white cursor-pointer"
                     >
-                      Tampilkan Semua
+                      Lihat semua
                     </button>
-                  </span>
+                  </>
                 ) : (
-                  <span>
-                    Menampilkan seluruh komponen ({hiddenBySmartFilterCount} tidak kompatibel)
-                  </span>
+                  <span>{hiddenBySmartFilterCount} tidak kompatibel</span>
                 )}
               </div>
             )}
           </div>
         </div>
 
-        {/* Component List */}
-        <div className="flex-1 overflow-y-auto divide-y divide-slate-800/80 px-5 py-2">
+        {/* Clean Scannable Rows */}
+        <div className="flex-1 overflow-y-auto divide-y divide-white/[0.06]">
           {filteredItems.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-14 text-center">
-              <p className="text-sm font-medium text-slate-300">
-                Tidak ada komponen {meta.shortLabel} yang sesuai filter pencarian.
+            <div className="flex flex-col items-center justify-center py-16 px-4 text-center">
+              <p className="text-sm font-medium text-[#F2F1EE]/75">
+                Tidak ada {meta.shortLabel} yang sesuai filter.
               </p>
               {smartFilterEnabled && hiddenBySmartFilterCount > 0 && (
                 <button
                   type="button"
                   onClick={() => onToggleSmartFilter(false)}
-                  className="mt-3 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2 text-xs font-semibold text-sky-400 hover:bg-slate-700"
+                  className="mt-3 border border-white/[0.16] px-4 py-2 font-mono text-[11px] font-semibold uppercase tracking-[0.1em] text-[#74AAFF] hover:border-[#2D81FF] cursor-pointer"
                 >
-                  Nonaktifkan Smart Filter ({hiddenBySmartFilterCount} komponen tersembunyi)
+                  Tampilkan Semua ({hiddenBySmartFilterCount} part)
                 </button>
               )}
             </div>
@@ -264,67 +275,61 @@ export function ComponentPickerModal({
               return (
                 <div
                   key={component.id}
-                  className={`flex flex-col gap-3 py-3.5 sm:flex-row sm:items-center sm:justify-between transition-colors ${
-                    !compatible ? 'opacity-65' : ''
+                  className={`flex flex-col gap-3 px-5 py-3.5 sm:flex-row sm:items-center sm:justify-between transition-colors hover:bg-white/[0.025] ${
+                    !compatible ? 'opacity-60' : ''
                   }`}
                 >
-                  <div className="flex items-start gap-3.5">
-                    {/* Hardware SVG thumbnail */}
+                  <div className="flex items-center gap-3.5 min-w-0 flex-1">
                     <img
                       src={component.image_url || '/hardware/motherboard.svg'}
                       alt={component.name}
-                      className="h-12 w-12 shrink-0 rounded-lg border border-slate-800 bg-slate-950 p-1.5 object-contain"
+                      className="h-11 w-11 shrink-0 border border-white/[0.09] bg-[#06080D] p-1.5 object-contain"
                     />
-                    <div>
+                    <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded bg-slate-800 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-300">
-                          {component.brand}
-                        </span>
-                        <h3 className="text-sm font-semibold text-slate-100">
+                        <h3 className="text-sm font-semibold text-[#F2F1EE] truncate">
                           {component.name}
                         </h3>
                         {compatible ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-400">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-emerald-400">
                             <CheckCircle2 className="h-3 w-3" />
-                            Kompatibel
+                            Cocok
                           </span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-medium text-rose-400">
+                          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-rose-400">
                             <AlertTriangle className="h-3 w-3" />
                             {reasons[0] || 'Tidak Kompatibel'}
                           </span>
                         )}
                       </div>
 
-                      {/* Spec Badges */}
-                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                        {badges.map((badge, i) => (
-                          <span
-                            key={i}
-                            className="rounded border border-slate-800 bg-slate-900/90 px-2 py-0.5 font-mono text-[11px] text-slate-300"
-                          >
-                            {badge}
-                          </span>
+                      {/* Clean dot-separated spec line (no cluttered pill soup!) */}
+                      <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 font-mono text-[11px] text-[#F2F1EE]/50">
+                        <span className="text-[#F2F1EE]/75">{component.brand}</span>
+                        {badges.slice(0, 4).map((b, i) => (
+                          <React.Fragment key={i}>
+                            <span className="text-white/15">•</span>
+                            <span>{b}</span>
+                          </React.Fragment>
                         ))}
-                        <span className="rounded border border-slate-800 bg-slate-900/90 px-2 py-0.5 font-mono text-[11px] text-sky-400">
-                          Skor: {component.performance_score}/100
-                        </span>
+                        <span className="text-white/15">•</span>
+                        <span className="text-[#74AAFF]">Skor {component.performance_score}</span>
                       </div>
                     </div>
                   </div>
 
-                  {/* Price & Select Action */}
-                  <div className="flex items-center justify-between sm:justify-end gap-4 pt-1 sm:pt-0">
+                  {/* Price & Action */}
+                  <div className="flex items-center justify-between sm:justify-end gap-4 shrink-0">
                     <div className="text-left sm:text-right">
-                      <div className="font-mono text-sm font-bold text-slate-100">
+                      <div className="font-mono text-sm font-bold text-[#F2F1EE]">
                         {formatIDR(component.price)}
                       </div>
-                      <div className="font-mono text-[11px] text-slate-400">
+                      <div className="font-mono text-[10px] text-[#F2F1EE]/45">
                         {component.category === 'PSU'
-                          ? `Kapasitas ${component.specs.wattage_capacity || 0}W`
+                          ? `Maks ${component.specs.wattage_capacity || 0}W`
                           : component.wattage > 0
-                          ? `TDP ${component.wattage}W`
-                          : 'Pasif / 0W'}
+                          ? `${component.wattage}W TDP`
+                          : 'Pasif'}
                       </div>
                     </div>
 
@@ -334,14 +339,14 @@ export function ComponentPickerModal({
                         onSelect(component);
                         onClose();
                       }}
-                      className={`inline-flex items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+                      className={`inline-flex items-center gap-1.5 px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer ${
                         compatible
-                          ? 'bg-sky-500 text-slate-950 hover:bg-sky-400'
-                          : 'border border-amber-500/40 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
+                          ? 'bg-[#F2F1EE] text-[#08090C] hover:bg-[#2D81FF] hover:text-white'
+                          : 'border border-amber-500/45 bg-amber-500/10 text-amber-300 hover:bg-amber-500/20'
                       }`}
                     >
                       <Plus className="h-3.5 w-3.5" />
-                      <span>{compatible ? 'Pilih' : 'Tetap Pilih'}</span>
+                      <span>{compatible ? 'Pilih' : 'Paksa'}</span>
                     </button>
                   </div>
                 </div>
