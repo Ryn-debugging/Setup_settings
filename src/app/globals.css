@@ -223,12 +223,32 @@ body {
   transform-origin: left;
 }
 
+@keyframes marquee-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 34s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-a,
   .animate-float-b,
   .zero-gravity-card,
   .animate-orbit-slow,
-  .animate-pulse-ring {
+  .animate-pulse-ring,
+  .animate-marquee {
     animation: none !important;
   }
 }

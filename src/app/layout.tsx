@@ -90,13 +90,13 @@ export default function RootLayout({
               </div>
 
               <div className="flex flex-wrap items-center gap-6 font-mono text-[11px] uppercase tracking-[0.12em] text-[#F2F1EE]/55">
-                <Link href="/" className="hover:text-[#F2F1EE] transition-colors">
+                <Link href="/" prefetch={false} className="hover:text-[#F2F1EE] transition-colors">
                   Beranda
                 </Link>
-                <Link href="/builder" className="hover:text-[#F2F1EE] transition-colors">
+                <Link href="/builder" prefetch={false} className="hover:text-[#F2F1EE] transition-colors">
                   Simulasi
                 </Link>
-                <Link href="/catalog" className="hover:text-[#F2F1EE] transition-colors">
+                <Link href="/catalog" prefetch={false} className="hover:text-[#F2F1EE] transition-colors">
                   Katalog
                 </Link>
                 <Link
@@ -106,7 +106,7 @@ export default function RootLayout({
                 >
                   Contoh Build
                 </Link>
-                <Link href="/admin/dashboard" className="hover:text-[#F2F1EE] transition-colors">
+                <Link href="/admin/dashboard" prefetch={false} className="hover:text-[#F2F1EE] transition-colors">
                   Admin
                 </Link>
               </div>

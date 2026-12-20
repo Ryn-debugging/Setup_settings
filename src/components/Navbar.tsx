@@ -82,6 +82,7 @@ export function Navbar() {
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={false}
                 id={`nav-link-${item.href.replace(/\//g, '') || 'home'}`}
                 className={`flex h-full items-center gap-2 px-5 font-mono text-[11px] font-semibold tracking-[0.14em] transition-colors ${
                   active
@@ -111,6 +112,7 @@ export function Navbar() {
           {selectedCount > 0 ? (
             <Link
               href="/builder"
+              prefetch={false}
               id="nav-live-build-summary"
               className="flex items-center gap-3 border border-white/[0.14] bg-white/[0.02] px-3.5 py-1.5 font-mono text-[11px] transition-colors hover:border-[#2D81FF]"
             >
@@ -127,6 +129,7 @@ export function Navbar() {
           ) : (
             <Link
               href="/builder"
+              prefetch={false}
               id="nav-cta-builder"
               className="inline-flex items-center gap-2 bg-[#F2F1EE] px-4 py-2 font-mono text-[11px] font-bold uppercase tracking-[0.12em] text-[#08090C] transition-colors hover:bg-[#2D81FF] hover:text-white"
             >
