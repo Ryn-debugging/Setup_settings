@@ -22,7 +22,8 @@ import {
   Check,
   ExternalLink,
   Ruler,
-  Layers,
+  Gamepad2,
+  PieChart,
 } from 'lucide-react';
 import {
   CATEGORY_METADATA,
@@ -41,10 +42,15 @@ import {
   evaluateCompatibility,
 } from '@/lib/compatibility';
 import { calculateBottleneck } from '@/lib/bottleneck';
+import {
+  calculateBudgetBreakdown,
+  estimateGameFps,
+} from '@/lib/fps-estimator';
 import { formatIDR, getComponentSpecBadges } from '@/lib/format';
 import { ComponentPickerModal } from '@/components/ComponentPickerModal';
 import { AutoBuildModal } from '@/components/AutoBuildModal';
 import { BuildCardExportModal } from '@/components/BuildCardExportModal';
+import { RigBlueprintVisualizer } from '@/components/RigBlueprintVisualizer';
 import { exportBuildToPdf } from '@/lib/export-utils';
 import {
   PRESET_BUILD_TEMPLATES,
@@ -148,6 +154,22 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
         targetResolution
       ),
     [selections.CPU, selections.GPU, targetResolution]
+  );
+
+  const fpsEstimates = useMemo(
+    () =>
+      estimateGameFps(
+        selections.CPU?.component,
+        selections.GPU?.component,
+        selections.RAM?.component,
+        targetResolution
+      ),
+    [selections.CPU, selections.GPU, selections.RAM, targetResolution]
+  );
+
+  const budgetBreakdown = useMemo(
+    () => calculateBudgetBreakdown(selections),
+    [selections]
   );
 
   const hasAnyComponent = useMemo(() => {
@@ -272,12 +294,12 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
       )}
 
       {/* Top Workspace Header & Real-Time Summary Bar (PRD Section 4.A) */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-4 sm:p-5 shadow-lg">
+      <div className="surface-card rounded-2xl p-4 sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           {/* Editable Build Title & Quick Preset Switcher */}
-          <div className="flex-1 space-y-2">
+          <div className="flex-1 space-y-2.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-bold uppercase tracking-wider text-sky-400">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.14em] text-sky-400">
                 Workspace Simulasi Perakitan PC
               </span>
               <span className="text-slate-700">•</span>
@@ -285,7 +307,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                 type="button"
                 id="builder-smart-filter-btn"
                 onClick={() => setSmartFilterEnabled(!smartFilterEnabled)}
-                className={`inline-flex items-center gap-1.5 rounded-md border px-2.5 py-0.5 text-[11px] font-semibold transition-colors ${
+                className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-0.5 text-[11px] font-semibold transition-colors cursor-pointer ${
                   smartFilterEnabled
                     ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
                     : 'border-slate-700 bg-slate-800 text-slate-400'
@@ -305,7 +327,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                 value={buildTitle}
                 onChange={(e) => setBuildTitle(e.target.value)}
                 aria-label="Judul Rakitan PC"
-                className="w-full max-w-md rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-1.5 text-base font-bold text-slate-100 focus:border-sky-500 focus:outline-none"
+                className="font-display w-full max-w-md rounded-xl border border-white/[0.08] bg-slate-950/80 px-3.5 py-2 text-base font-bold text-slate-100 focus:border-sky-500 focus:outline-none"
                 placeholder="Nama Rakitan PC Anda..."
               />
 
@@ -315,10 +337,10 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                   type="button"
                   id="builder-open-autobuild-btn"
                   onClick={() => setAutoBuildOpen(true)}
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 transition-colors"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-sky-400 transition-colors cursor-pointer"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
-                  <span>Auto-Build Sesuai Budget</span>
+                  <span>Auto-Build Budget</span>
                 </button>
 
                 <select
@@ -339,7 +361,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                     }
                     e.target.value = '';
                   }}
-                  className="rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-sky-500 focus:outline-none"
+                  className="rounded-xl border border-white/[0.1] bg-slate-950/90 px-3 py-2 text-xs font-semibold text-slate-200 focus:border-sky-500 focus:outline-none cursor-pointer"
                 >
                   <option value="" disabled>
                     Muat Preset Populer...
@@ -360,7 +382,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                       setSharedSlug(null);
                       showToast('Workspace rakitan dikosongkan.');
                     }}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-400 hover:border-rose-500/40 hover:text-rose-400 transition-colors"
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.08] bg-slate-950/60 px-3 py-2 text-xs font-medium text-slate-400 hover:border-rose-500/40 hover:text-rose-400 transition-colors cursor-pointer"
                   >
                     <RefreshCw className="h-3.5 w-3.5" />
                     <span>Reset</span>
@@ -371,11 +393,11 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
           </div>
 
           {/* Real-Time Summary Bar Metrics */}
-          <div className="grid grid-cols-3 gap-3 border-t border-slate-800 pt-3 lg:border-t-0 lg:pt-0 lg:min-w-[410px]">
+          <div className="grid grid-cols-3 gap-2.5 border-t border-white/[0.06] pt-3 lg:border-t-0 lg:pt-0 lg:min-w-[420px]">
             {/* Compatibility Badge */}
-            <div className="rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2">
+            <div className="rounded-xl border border-white/[0.07] bg-slate-950/75 px-3 py-2.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                Status Kompatibilitas
+                Kompatibilitas
               </div>
               <div className="mt-1 flex items-center gap-1.5">
                 {compatibility.status === 'Aman' ? (
@@ -398,7 +420,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             </div>
 
             {/* Estimated Wattage */}
-            <div className="rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2">
+            <div className="rounded-xl border border-white/[0.07] bg-slate-950/75 px-3 py-2.5">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
                 Estimasi Daya
               </div>
@@ -414,11 +436,11 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             </div>
 
             {/* Total Price */}
-            <div className="rounded-lg border border-slate-800 bg-slate-950/80 px-3 py-2">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+            <div className="rounded-xl border border-sky-400/20 bg-sky-500/[0.07] px-3 py-2.5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-sky-300/80">
                 Total Estimasi
               </div>
-              <div className="mt-1 font-mono text-sm font-bold text-sky-400">
+              <div className="mt-1 font-mono text-sm font-bold text-sky-300">
                 {formatIDR(totalPrice)}
               </div>
             </div>
@@ -429,14 +451,14 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
       {/* Main 2-Column Desktop Layout (PRD Section 7: Daftar Komponen di Kiri, Ringkasan & Skor di Kanan) */}
       <div className="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-12 lg:items-start">
         {/* LEFT COLUMN (7 cols): Component Selection Table */}
-        <div className="lg:col-span-7 xl:col-span-8 space-y-3">
-          <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0F1623]">
-            <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/70 px-4 py-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
+        <div className="lg:col-span-7 xl:col-span-8 space-y-5">
+          <div className="surface-card overflow-hidden rounded-2xl">
+            <div className="flex items-center justify-between border-b border-white/[0.06] bg-slate-950/60 px-5 py-3.5 text-xs font-semibold uppercase tracking-wider text-slate-400">
               <span>Daftar Komponen Utama (8 Kategori)</span>
-              <span>Harga & Kuantitas</span>
+              <span>Harga &amp; Kuantitas</span>
             </div>
 
-            <div className="divide-y divide-slate-800/80">
+            <div className="divide-y divide-white/[0.05]">
               {COMPONENT_CATEGORIES.map((cat) => {
                 const meta = CATEGORY_METADATA[cat];
                 const categoryHasIssue = compatibility.issues.some((iss) =>
@@ -735,12 +757,66 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
               })}
             </div>
           </div>
+
+          {/* Budget Allocation Breakdown Bar (Inspired by PCPartPicker & Pangoly) */}
+          {budgetBreakdown.length > 0 && (
+            <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PieChart className="h-4 w-4 text-sky-400" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    Proporsi Alokasi Anggaran
+                  </h2>
+                </div>
+                <span className="font-mono text-xs font-semibold text-slate-400">
+                  Total {formatIDR(totalPrice)}
+                </span>
+              </div>
+
+              {/* Stacked Horizontal Bar */}
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-900 p-0.5 gap-0.5">
+                {budgetBreakdown.map((slice) => (
+                  <div
+                    key={slice.category}
+                    className={`h-full first:rounded-l-full last:rounded-r-full transition-all duration-500 ${slice.colorClass}`}
+                    style={{ width: `${slice.percent}%` }}
+                    title={`${slice.label}: ${formatIDR(slice.amount)} (${slice.percent}%)`}
+                  />
+                ))}
+              </div>
+
+              {/* Compact Legend */}
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11px]">
+                {budgetBreakdown.map((slice) => (
+                  <div key={slice.category} className="flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-full ${slice.colorClass}`} />
+                    <span className="font-medium text-slate-300">{slice.label}</span>
+                    <span className="font-mono font-bold text-slate-100">
+                      {slice.percent}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* RIGHT COLUMN (5 cols): Sticky Compatibility, Clearance, Bottleneck & Export Panel */}
+        {/* RIGHT COLUMN (5 cols): Interactive Visualizer, FPS Estimator, Compatibility & Export Panel */}
         <div className="lg:col-span-5 xl:col-span-4 space-y-5 lg:sticky lg:top-20">
+          {/* 0. Interactive PC Chassis Blueprint Visualizer (Inspired by BuildCores & Corsair) */}
+          <RigBlueprintVisualizer
+            selections={selections}
+            compatibility={compatibility}
+            onSelectCategory={(cat) => {
+              if (cat === 'Storage') {
+                setStorageEditSlotIndex(undefined);
+              }
+              setActiveCategoryModal(cat);
+            }}
+          />
+
           {/* 1. Save, Share & Export Actions Card (PRD Section 4.D) */}
-          <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-4 space-y-3.5">
+          <div className="surface-card rounded-2xl p-4 space-y-3.5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Simpan, Ekspor & Bagikan
@@ -838,8 +914,8 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
           </div>
 
           {/* 2. Mesin Validasi Kompatibilitas & Physical Clearance Panel (PRD Section 4.B) */}
-          <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="surface-card rounded-2xl p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <div className="flex items-center gap-2">
                 <Ruler className="h-4 w-4 text-sky-400" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
@@ -1047,8 +1123,8 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
           </div>
 
           {/* 3. Kalkulator Skor Bottleneck Panel (PRD Section 4.C) */}
-          <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-4 space-y-4">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+          <div className="surface-card rounded-2xl p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
               <div className="flex items-center gap-2">
                 <Gauge className="h-4 w-4 text-sky-400" />
                 <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
@@ -1075,7 +1151,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             {/* Target Scenario / Resolution Selector */}
             <div>
               <label className="text-[11px] font-medium text-slate-400">
-                Target Resolusi & Skenario Beban Kerja:
+                Target Resolusi &amp; Skenario Beban Kerja:
               </label>
               <div className="mt-1.5 grid grid-cols-2 gap-1.5">
                 {RESOLUTIONS.map((res) => (
@@ -1083,10 +1159,10 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
                     key={res}
                     type="button"
                     onClick={() => setTargetResolution(res)}
-                    className={`rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors ${
+                    className={`rounded-lg border px-2.5 py-1.5 text-left text-[11px] font-semibold transition-colors cursor-pointer ${
                       targetResolution === res
                         ? 'border-sky-500 bg-sky-500/15 text-sky-300'
-                        : 'border-slate-800 bg-slate-900/60 text-slate-400 hover:text-slate-200'
+                        : 'border-white/[0.07] bg-slate-950/60 text-slate-400 hover:text-slate-200'
                     }`}
                   >
                     {res}
@@ -1096,7 +1172,7 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             </div>
 
             {/* CPU vs GPU Score Comparison Bars */}
-            <div className="space-y-2.5 rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs">
+            <div className="space-y-2.5 rounded-xl border border-white/[0.06] bg-slate-950/70 p-3 text-xs">
               <div>
                 <div className="flex justify-between text-[11px]">
                   <span className="text-slate-400">
@@ -1135,23 +1211,89 @@ export function BuilderWorkspace({ initialCatalog }: BuilderWorkspaceProps) {
             </div>
 
             {/* Diagnostic Explanation */}
-            <div className="rounded-lg border border-slate-800 bg-slate-900/60 p-3 space-y-1.5">
+            <div className="rounded-xl border border-white/[0.06] bg-slate-950/60 p-3 space-y-1.5">
               <div className="text-xs font-bold text-slate-100">
                 {bottleneck.headline}
               </div>
               <p className="text-[11px] leading-relaxed text-slate-300">
                 {bottleneck.explanation}
               </p>
-              <p className="border-t border-slate-800/80 pt-2 text-[11px] text-sky-400">
+              <p className="border-t border-white/[0.06] pt-2 text-[11px] text-sky-400">
                 <strong>Rekomendasi:</strong> {bottleneck.recommendation}
               </p>
             </div>
+          </div>
+
+          {/* 4. Live Game FPS Estimator Panel (Inspired by NZXT BLD & BuildCores) */}
+          <div className="surface-card rounded-2xl p-4 space-y-4">
+            <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+              <div className="flex items-center gap-2">
+                <Gamepad2 className="h-4 w-4 text-emerald-400" />
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                  Estimasi FPS Game
+                </h2>
+              </div>
+              <span className="rounded-md bg-slate-900 border border-white/[0.07] px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-300">
+                {targetResolution === 'Produktivitas / Workstation'
+                  ? '1440p Ref'
+                  : targetResolution.replace(' Gaming', '')}
+              </span>
+            </div>
+
+            {fpsEstimates.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-800 bg-slate-950/50 p-4 text-center text-xs text-slate-400">
+                Pilih <strong>CPU</strong> &amp; <strong>GPU</strong> untuk melihat estimasi FPS
+                pada 6 judul game populer (Valorant, CS2, Cyberpunk 2077, Black Myth: Wukong).
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {fpsEstimates.map((game) => {
+                  const pct = Math.min(100, Math.round((game.fps / game.maxBarFps) * 100));
+                  const barTone =
+                    game.fps >= 120
+                      ? 'bg-emerald-400'
+                      : game.fps >= 60
+                      ? 'bg-sky-400'
+                      : 'bg-amber-400';
+
+                  return (
+                    <div key={game.id} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                          <span className="font-semibold text-slate-200 truncate">
+                            {game.title}
+                          </span>
+                          <span className="text-[10px] text-slate-500 hidden sm:inline">
+                            {game.preset}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <span className="font-mono text-xs font-bold text-slate-100">
+                            {game.fps} FPS
+                          </span>
+                        </div>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${barTone}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+                <p className="pt-1 text-[10px] leading-relaxed text-slate-500">
+                  *Estimasi rata-rata FPS berdasarkan indeks performa CPU/GPU &amp; konfigurasi RAM
+                  pada preset grafis High–Ultra (tanpa Frame Generation).
+                </p>
+              </div>
+            )}
           </div>
         </div>
       </div>
 
       {/* Responsive Mobile Sticky Bottom Summary Bar (PRD Section 7) */}
-      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-slate-800 bg-[#0B0F17]/95 px-4 py-3 backdrop-blur-md lg:hidden">
+      <div className="fixed bottom-0 left-0 right-0 z-30 border-t border-white/[0.08] bg-[#07090F]/95 px-4 py-3 backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-3">
           <div>
             <div className="flex items-center gap-2">

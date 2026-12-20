@@ -16,6 +16,9 @@ import {
   Gauge,
   Calendar,
   ArrowLeft,
+  Gamepad2,
+  PieChart,
+  Award,
 } from 'lucide-react';
 import {
   BuildSelections,
@@ -27,6 +30,11 @@ import {
 } from '@/types/pc';
 import { evaluateCompatibility } from '@/lib/compatibility';
 import { calculateBottleneck } from '@/lib/bottleneck';
+import {
+  calculateBudgetBreakdown,
+  calculateBuildRating,
+  estimateGameFps,
+} from '@/lib/fps-estimator';
 import { formatIDR, getComponentSpecBadges } from '@/lib/format';
 import { useBuilderStore } from '@/store/builder-store';
 import { BuildCardExportModal } from '@/components/BuildCardExportModal';
@@ -37,11 +45,27 @@ interface PublicBuildViewProps {
   catalog: PCComponent[];
 }
 
+const FPS_RESOLUTIONS: TargetResolution[] = [
+  '1080p Gaming',
+  '1440p Gaming',
+  '4K Gaming',
+];
+
 export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
   const router = useRouter();
   const loadFromSavedItems = useBuilderStore((s) => s.loadFromSavedItems);
   const [copiedUrl, setCopiedUrl] = useState(false);
   const [exportModalOpen, setExportModalOpen] = useState(false);
+
+  const initialScenario: TargetResolution =
+    build.use_case === '1080p Gaming' ||
+    build.use_case === '1440p Gaming' ||
+    build.use_case === '4K Gaming'
+      ? (build.use_case as TargetResolution)
+      : '1440p Gaming';
+
+  const [fpsResolution, setFpsResolution] =
+    useState<TargetResolution>(initialScenario);
 
   // Reconstruct BuildSelections from SavedBuild items
   const selections: BuildSelections = useMemo(() => {
@@ -83,6 +107,22 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
     );
   }, [selections.CPU, selections.GPU, build.use_case]);
 
+  const rating = useMemo(() => calculateBuildRating(selections), [selections]);
+  const budgetBreakdown = useMemo(
+    () => calculateBudgetBreakdown(selections),
+    [selections]
+  );
+  const fpsEstimates = useMemo(
+    () =>
+      estimateGameFps(
+        selections.CPU?.component,
+        selections.GPU?.component,
+        selections.RAM?.component,
+        fpsResolution
+      ),
+    [selections.CPU, selections.GPU, selections.RAM, fpsResolution]
+  );
+
   const handleCloneAndEdit = () => {
     loadFromSavedItems(
       build.items,
@@ -103,7 +143,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8 space-y-6">
       {/* Top Breadcrumb */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href="/builder"
           className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-sky-400 transition-colors"
@@ -111,19 +151,25 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
           <ArrowLeft className="h-3.5 w-3.5" />
           <span>Kembali ke Workspace Simulasi</span>
         </Link>
-        <span className="rounded-md border border-slate-800 bg-slate-900 px-2.5 py-1 font-mono text-xs text-slate-400">
+        <span className="rounded-lg border border-white/[0.08] bg-slate-950/70 px-2.5 py-1 font-mono text-xs text-slate-400">
           ID Rakitan: /build/{build.slug}
         </span>
       </div>
 
       {/* Header Banner */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 sm:p-6 shadow-xl">
+      <div className="surface-card rounded-2xl p-5 sm:p-6">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded bg-sky-500/15 px-2.5 py-0.5 text-xs font-bold text-sky-400">
-                Spesifikasi Rakitan Publik (Read-Only)
+              <span className="rounded-md bg-sky-500/15 border border-sky-400/20 px-2.5 py-0.5 text-xs font-semibold text-sky-300">
+                Spesifikasi Rakitan Publik
               </span>
+              {rating.overallScore > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/12 border border-emerald-400/20 px-2.5 py-0.5 font-mono text-xs font-semibold text-emerald-300">
+                  <Award className="h-3.5 w-3.5" />
+                  Skor {rating.overallScore}/100 • {rating.tierLabel}
+                </span>
+              )}
               <span className="inline-flex items-center gap-1 text-xs text-slate-400">
                 <Calendar className="h-3.5 w-3.5" />
                 <span>
@@ -136,22 +182,22 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
               </span>
             </div>
 
-            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-slate-100 sm:text-3xl">
+            <h1 className="font-display mt-2.5 text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">
               {build.title}
             </h1>
             <p className="mt-1 text-xs text-slate-400">
               Skenario Target: <strong className="text-slate-200">{build.use_case}</strong> •
-              Tekan tombol <em>Clone & Edit</em> untuk memodifikasi komponen sesuai preferensi Anda.
+              Tekan tombol <em>Clone &amp; Edit</em> untuk memodifikasi komponen sesuai preferensi Anda.
             </p>
           </div>
 
-          {/* Primary Action Buttons per PRD Section 4.D & 6 */}
+          {/* Primary Action Buttons */}
           <div className="flex flex-wrap items-center gap-2.5">
             <button
               type="button"
               id="public-build-copy-link-btn"
               onClick={handleCopyShareLink}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
             >
               {copiedUrl ? (
                 <>
@@ -170,7 +216,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
               type="button"
               id="public-build-export-png-btn"
               onClick={() => setExportModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
             >
               <ImageIcon className="h-4 w-4 text-sky-400" />
               <span>Download PNG</span>
@@ -188,7 +234,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
                   shareUrl: `${window.location.origin}/build/${build.slug}`,
                 })
               }
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900 px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-white/[0.1] bg-white/[0.03] px-3.5 py-2.5 text-xs font-semibold text-slate-200 hover:bg-white/[0.07] transition-colors cursor-pointer"
             >
               <FileText className="h-4 w-4 text-sky-400" />
               <span>Download PDF</span>
@@ -198,26 +244,26 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
               type="button"
               id="public-build-clone-btn"
               onClick={handleCloneAndEdit}
-              className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg hover:bg-sky-400 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-5 py-2.5 text-xs font-bold text-slate-950 shadow-lg shadow-sky-500/15 hover:bg-sky-400 transition-colors cursor-pointer"
             >
               <Wrench className="h-4 w-4" />
-              <span>Clone & Edit Rakitan Ini</span>
+              <span>Clone &amp; Edit Rakitan Ini</span>
             </button>
           </div>
         </div>
 
         {/* Summary Metrics Strip */}
-        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-slate-800 pt-5 sm:grid-cols-4">
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
-            <div className="text-[11px] font-medium text-slate-400">
+        <div className="mt-6 grid grid-cols-1 gap-3 border-t border-white/[0.06] pt-5 sm:grid-cols-4">
+          <div className="rounded-xl border border-sky-400/20 bg-sky-500/[0.06] p-3.5">
+            <div className="text-[11px] font-medium text-sky-300/80">
               Total Estimasi Harga
             </div>
-            <div className="mt-1 font-mono text-xl font-bold text-sky-400">
+            <div className="mt-1 font-mono text-xl font-bold text-sky-300">
               {formatIDR(build.total_price)}
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
+          <div className="rounded-xl border border-white/[0.07] bg-slate-950/70 p-3.5">
             <div className="text-[11px] font-medium text-slate-400">
               Status Kompatibilitas
             </div>
@@ -245,9 +291,9 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
+          <div className="rounded-xl border border-white/[0.07] bg-slate-950/70 p-3.5">
             <div className="text-[11px] font-medium text-slate-400">
-              Konsumsi Daya & Rekomendasi PSU
+              Konsumsi Daya &amp; Rekomendasi PSU
             </div>
             <div className="mt-1 flex items-center gap-1.5 font-mono text-sm font-bold text-slate-100">
               <Zap className="h-4 w-4 text-amber-400" />
@@ -258,7 +304,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
             </div>
           </div>
 
-          <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3.5">
+          <div className="rounded-xl border border-white/[0.07] bg-slate-950/70 p-3.5">
             <div className="text-[11px] font-medium text-slate-400">
               Skor Bottleneck ({bottleneck.scenario})
             </div>
@@ -276,13 +322,13 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
 
       {/* Component Specification Table & Diagnostic Notes */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        <div className="lg:col-span-8">
-          <div className="overflow-hidden rounded-xl border border-slate-800 bg-[#0F1623]">
-            <div className="border-b border-slate-800 bg-slate-900/70 px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-300">
+        <div className="lg:col-span-8 space-y-5">
+          <div className="surface-card overflow-hidden rounded-2xl">
+            <div className="border-b border-white/[0.06] bg-slate-950/60 px-5 py-3.5 text-xs font-bold uppercase tracking-wider text-slate-300">
               Rincian Komponen Rakitan
             </div>
 
-            <div className="divide-y divide-slate-800/80">
+            <div className="divide-y divide-white/[0.05]">
               {COMPONENT_CATEGORIES.map((cat) => {
                 const meta = CATEGORY_METADATA[cat];
                 if (cat === 'Storage') {
@@ -300,13 +346,13 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
                   return selections.Storage.map((st, idx) => (
                     <div
                       key={`${cat}-${idx}`}
-                      className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                      className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-white/[0.015] transition-colors"
                     >
                       <div className="flex items-center gap-3.5">
                         <img
                           src={st.component.image_url || '/hardware/storage.svg'}
                           alt={st.component.name}
-                          className="h-11 w-11 rounded-lg border border-slate-800 bg-slate-950 p-1.5"
+                          className="h-11 w-11 rounded-xl border border-white/[0.08] bg-slate-950 p-1.5"
                         />
                         <div>
                           <div className="text-[10px] font-mono font-bold uppercase text-sky-400">
@@ -320,7 +366,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
                             {getComponentSpecBadges(st.component).map((b, i) => (
                               <span
                                 key={i}
-                                className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-300 border border-slate-800"
+                                className="rounded bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-300 border border-white/[0.07]"
                               >
                                 {b}
                               </span>
@@ -351,13 +397,13 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
                 return (
                   <div
                     key={cat}
-                    className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between"
+                    className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between hover:bg-white/[0.015] transition-colors"
                   >
                     <div className="flex items-center gap-3.5">
                       <img
                         src={slot.component.image_url || '/hardware/motherboard.svg'}
                         alt={slot.component.name}
-                        className="h-11 w-11 rounded-lg border border-slate-800 bg-slate-950 p-1.5"
+                        className="h-11 w-11 rounded-xl border border-white/[0.08] bg-slate-950 p-1.5"
                       />
                       <div>
                         <div className="text-[10px] font-mono font-bold uppercase text-sky-400">
@@ -371,7 +417,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
                           {getComponentSpecBadges(slot.component).map((b, i) => (
                             <span
                               key={i}
-                              className="rounded bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-300 border border-slate-800"
+                              className="rounded bg-slate-950 px-2 py-0.5 font-mono text-[10px] text-slate-300 border border-white/[0.07]"
                             >
                               {b}
                             </span>
@@ -387,29 +433,133 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
               })}
             </div>
           </div>
+
+          {/* Budget Allocation Breakdown */}
+          {budgetBreakdown.length > 0 && (
+            <div className="surface-card rounded-2xl p-5 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <PieChart className="h-4 w-4 text-sky-400" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    Proporsi Alokasi Anggaran
+                  </h2>
+                </div>
+                <span className="font-mono text-xs text-slate-400">
+                  {formatIDR(build.total_price)}
+                </span>
+              </div>
+
+              <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-slate-900 p-0.5 gap-0.5">
+                {budgetBreakdown.map((slice) => (
+                  <div
+                    key={slice.category}
+                    className={`h-full first:rounded-l-full last:rounded-r-full ${slice.colorClass}`}
+                    style={{ width: `${slice.percent}%` }}
+                    title={`${slice.label}: ${formatIDR(slice.amount)} (${slice.percent}%)`}
+                  />
+                ))}
+              </div>
+
+              <div className="flex flex-wrap gap-x-4 gap-y-2 text-[11px]">
+                {budgetBreakdown.map((slice) => (
+                  <div key={slice.category} className="flex items-center gap-1.5">
+                    <span className={`h-2 w-2 rounded-full ${slice.colorClass}`} />
+                    <span className="font-medium text-slate-300">{slice.label}</span>
+                    <span className="font-mono font-bold text-slate-100">
+                      {slice.percent}%
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
-        {/* Right Side: Bottleneck & Compatibility Explanation */}
+        {/* Right Side: Live FPS Estimator, Bottleneck & Compatibility Explanation */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-3">
+          {/* Interactive Game FPS Estimator */}
+          {fpsEstimates.length > 0 && (
+            <div className="surface-card rounded-2xl p-5 space-y-4">
+              <div className="flex items-center justify-between border-b border-white/[0.06] pb-3">
+                <div className="flex items-center gap-2">
+                  <Gamepad2 className="h-4 w-4 text-emerald-400" />
+                  <h2 className="text-xs font-bold uppercase tracking-wider text-slate-200">
+                    Estimasi FPS Game
+                  </h2>
+                </div>
+                <div className="flex items-center gap-1">
+                  {FPS_RESOLUTIONS.map((res) => {
+                    const short = res.replace(' Gaming', '');
+                    return (
+                      <button
+                        key={res}
+                        type="button"
+                        onClick={() => setFpsResolution(res)}
+                        className={`rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold transition-colors cursor-pointer ${
+                          fpsResolution === res
+                            ? 'bg-sky-500 text-slate-950'
+                            : 'bg-slate-900 text-slate-400 hover:text-slate-200'
+                        }`}
+                      >
+                        {short}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {fpsEstimates.map((game) => {
+                  const pct = Math.min(100, Math.round((game.fps / game.maxBarFps) * 100));
+                  const barTone =
+                    game.fps >= 120
+                      ? 'bg-emerald-400'
+                      : game.fps >= 60
+                      ? 'bg-sky-400'
+                      : 'bg-amber-400';
+
+                  return (
+                    <div key={game.id} className="space-y-1">
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="font-semibold text-slate-200 truncate">
+                          {game.title}
+                        </span>
+                        <span className="font-mono font-bold text-slate-100 shrink-0">
+                          {game.fps} FPS
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-800/90">
+                        <div
+                          className={`h-full rounded-full transition-all duration-500 ${barTone}`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          <div className="surface-card rounded-2xl p-5 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-sky-400">
               Ringkasan Analisis Bottleneck
             </h2>
-            <div className="text-sm font-bold text-slate-100">
+            <div className="font-display text-sm font-bold text-slate-100">
               {bottleneck.headline}
             </div>
             <p className="text-xs leading-relaxed text-slate-300">
               {bottleneck.explanation}
             </p>
-            <div className="rounded-lg border border-slate-800 bg-slate-950/70 p-3 text-xs text-slate-400">
+            <div className="rounded-xl border border-white/[0.06] bg-slate-950/70 p-3 text-xs text-slate-400">
               <strong className="text-sky-400">Saran Teknis:</strong>{' '}
               {bottleneck.recommendation}
             </div>
           </div>
 
-          <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-5 space-y-3">
+          <div className="surface-card rounded-2xl p-5 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-emerald-400">
-              Laporan Kompatibilitas Fisik & Daya
+              Laporan Kompatibilitas Fisik &amp; Daya
             </h2>
             {compatibility.issues.length === 0 ? (
               <p className="text-xs leading-relaxed text-slate-300">
@@ -422,7 +572,7 @@ export function PublicBuildView({ build, catalog }: PublicBuildViewProps) {
                 {compatibility.issues.map((issue) => (
                   <div
                     key={issue.id}
-                    className="rounded-lg border border-slate-800 bg-slate-900 p-3 text-xs text-slate-300"
+                    className="rounded-xl border border-white/[0.07] bg-slate-950/70 p-3 text-xs text-slate-300"
                   >
                     <div className="font-bold text-amber-400">{issue.title}</div>
                     <p className="mt-1 text-[11px] text-slate-400">{issue.message}</p>

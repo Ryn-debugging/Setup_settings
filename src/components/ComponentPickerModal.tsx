@@ -117,18 +117,18 @@ export function ComponentPickerModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="picker-modal-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0F1623] shadow-2xl">
+      <div className="surface-card flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
           <div>
             <h2
               id="picker-modal-title"
-              className="text-lg font-bold tracking-tight text-slate-100"
+              className="font-display text-lg font-bold tracking-tight text-slate-100"
             >
               Pilih {meta.label}
             </h2>
@@ -138,7 +138,7 @@ export function ComponentPickerModal({
             type="button"
             id="picker-modal-close"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-xl p-2 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 cursor-pointer"
             aria-label="Tutup modal pemilihan komponen"
           >
             <X className="h-5 w-5" />

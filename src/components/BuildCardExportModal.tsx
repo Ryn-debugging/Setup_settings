@@ -11,6 +11,7 @@ import {
   CheckCircle2,
   AlertTriangle,
   Gauge,
+  Gamepad2,
 } from 'lucide-react';
 import {
   BottleneckAnalysis,
@@ -21,6 +22,7 @@ import {
 } from '@/types/pc';
 import { formatIDR, getComponentSpecBadges } from '@/lib/format';
 import { calculateTotalPrice } from '@/lib/compatibility';
+import { calculateBuildRating, estimateGameFps } from '@/lib/fps-estimator';
 import { exportBuildToPdf, exportElementToPng } from '@/lib/export-utils';
 
 interface BuildCardExportModalProps {
@@ -48,6 +50,13 @@ export function BuildCardExportModal({
   if (!isOpen) return null;
 
   const totalPrice = calculateTotalPrice(selections);
+  const rating = calculateBuildRating(selections);
+  const fpsHighlights = estimateGameFps(
+    selections.CPU?.component,
+    selections.GPU?.component,
+    selections.RAM?.component,
+    bottleneck.scenario
+  ).filter((g) => g.id === 'valorant' || g.id === 'cs2' || g.id === 'cyberpunk');
 
   const handleDownloadPng = async () => {
     if (!cardRef.current) return;
@@ -77,55 +86,63 @@ export function BuildCardExportModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="export-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0F1623] shadow-2xl">
+      <div className="surface-card flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl shadow-2xl">
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
           <div>
-            <h2 id="export-modal-title" className="text-base font-bold text-slate-100">
-              Preview Build Card & Ekspor Spesifikasi (PNG / PDF)
+            <h2
+              id="export-modal-title"
+              className="font-display text-base font-bold text-slate-100"
+            >
+              Preview Build Card &amp; Ekspor Spesifikasi (PNG / PDF)
             </h2>
             <p className="text-xs text-slate-400">
-              Unduh ringkasan rakitan dalam format gambar sosial media (PNG) atau dokumen formal
-              (PDF).
+              Unduh ringkasan rakitan siap posting (PNG) lengkap dengan estimasi FPS atau dokumen
+              formal (PDF).
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-xl p-2 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
         </div>
 
         {/* Scrollable Build Card Preview */}
-        <div className="flex-1 overflow-y-auto bg-slate-950/90 p-4 sm:p-6">
+        <div className="flex-1 overflow-y-auto bg-[#05070C] p-4 sm:p-6">
           <div
             ref={cardRef}
             id="rakitpc-export-card"
-            className="mx-auto w-full max-w-2xl rounded-xl border border-slate-800 bg-[#0B0F17] p-6 text-slate-100 shadow-xl"
+            className="mx-auto w-full max-w-2xl rounded-2xl border border-slate-800/90 bg-[#080C14] p-6 text-slate-100 shadow-2xl"
           >
             {/* Card Header */}
-            <div className="flex items-start justify-between border-b border-slate-800 pb-4">
+            <div className="flex items-start justify-between border-b border-slate-800/90 pb-4">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-sky-500 text-slate-950">
+                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-sky-500 text-slate-950">
                   <Cpu className="h-6 w-6" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <span className="text-xs font-bold uppercase tracking-widest text-sky-400">
                       RakitPC.id — Build Card
                     </span>
                     <span className="rounded bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-300">
                       {bottleneck.scenario}
                     </span>
+                    {rating.overallScore > 0 && (
+                      <span className="rounded bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] font-bold text-emerald-300">
+                        Skor {rating.overallScore}/100
+                      </span>
+                    )}
                   </div>
-                  <h3 className="text-lg font-bold tracking-tight text-slate-100 mt-0.5">
+                  <h3 className="font-display text-lg font-bold tracking-tight text-slate-50 mt-0.5">
                     {title}
                   </h3>
                 </div>
@@ -143,7 +160,7 @@ export function BuildCardExportModal({
 
             {/* Key Metrics Strip */}
             <div className="my-4 grid grid-cols-3 gap-3">
-              <div className="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2.5">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                   <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                   <span>Status Validasi</span>
@@ -161,7 +178,7 @@ export function BuildCardExportModal({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2.5">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                   <Zap className="h-3.5 w-3.5 text-amber-400" />
                   <span>Estimasi Daya</span>
@@ -174,7 +191,7 @@ export function BuildCardExportModal({
                 </div>
               </div>
 
-              <div className="rounded-lg border border-slate-800 bg-slate-900/80 px-3 py-2.5">
+              <div className="rounded-xl border border-slate-800 bg-slate-900/80 px-3 py-2.5">
                 <div className="flex items-center gap-1.5 text-[11px] text-slate-400">
                   <Gauge className="h-3.5 w-3.5 text-sky-400" />
                   <span>Rasio Bottleneck</span>
@@ -187,8 +204,26 @@ export function BuildCardExportModal({
               </div>
             </div>
 
+            {/* Social-Ready FPS Highlight Strip */}
+            {fpsHighlights.length > 0 && (
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800 bg-slate-900/60 px-3.5 py-2.5">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-emerald-400">
+                  <Gamepad2 className="h-3.5 w-3.5" />
+                  <span>Est. FPS ({bottleneck.scenario.replace(' Gaming', '')}):</span>
+                </div>
+                <div className="flex flex-wrap items-center gap-3 font-mono text-[11px]">
+                  {fpsHighlights.map((g) => (
+                    <span key={g.id} className="text-slate-300">
+                      {g.title.replace('Counter-Strike 2', 'CS2')}:{' '}
+                      <strong className="text-sky-300">~{g.fps}</strong>
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Component Rows */}
-            <div className="divide-y divide-slate-800/80 rounded-lg border border-slate-800 bg-slate-900/40 px-4">
+            <div className="divide-y divide-slate-800/80 rounded-xl border border-slate-800 bg-slate-900/40 px-4">
               {COMPONENT_CATEGORIES.map((cat) => {
                 const label = CATEGORY_METADATA[cat].shortLabel;
                 if (cat === 'Storage') {

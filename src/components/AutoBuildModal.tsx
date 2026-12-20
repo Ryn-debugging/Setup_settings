@@ -18,6 +18,7 @@ import {
   TargetResolution,
 } from '@/types/pc';
 import { generateAutoBuild } from '@/lib/auto-builder';
+import { calculateBuildRating, estimateGameFps } from '@/lib/fps-estimator';
 import { formatIDR } from '@/lib/format';
 
 interface AutoBuildModalProps {
@@ -55,8 +56,6 @@ export function AutoBuildModal({
     return generateAutoBuild({ budget, useCase, preferredBrand }, catalog);
   }, [budget, useCase, preferredBrand, catalog]);
 
-  if (!isOpen) return null;
-
   const mapUseCaseToResolution = (
     uc: AutoBuildUseCase,
     b: number
@@ -68,6 +67,23 @@ export function AutoBuildModal({
     if (b >= 13500000) return '1440p Gaming';
     return '1080p Gaming';
   };
+
+  const previewResolution = mapUseCaseToResolution(useCase, budget);
+  const previewRating = useMemo(
+    () => (result ? calculateBuildRating(result.selections) : null),
+    [result]
+  );
+  const previewFps = useMemo(() => {
+    if (!result) return [];
+    return estimateGameFps(
+      result.selections.CPU?.component,
+      result.selections.GPU?.component,
+      result.selections.RAM?.component,
+      previewResolution
+    ).filter((g) => g.id === 'valorant' || g.id === 'cyberpunk');
+  }, [result, previewResolution]);
+
+  if (!isOpen) return null;
 
   const useCaseOptions: {
     id: AutoBuildUseCase;
@@ -101,28 +117,28 @@ export function AutoBuildModal({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-3 sm:p-6 backdrop-blur-md"
       role="dialog"
       aria-modal="true"
       aria-labelledby="autobuild-modal-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-xl border border-slate-800 bg-[#0F1623] shadow-2xl">
+      <div className="surface-card flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 px-5 py-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-sky-500/15 text-sky-400">
+        <div className="flex items-center justify-between border-b border-white/[0.06] px-5 py-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500/15 border border-sky-400/20 text-sky-400">
               <Sparkles className="h-5 w-5" />
             </div>
             <div>
               <h2
                 id="autobuild-modal-title"
-                className="text-lg font-bold tracking-tight text-slate-100"
+                className="font-display text-lg font-bold tracking-tight text-slate-100"
               >
                 Rekomendasi Rakitan Otomatis (Auto-Build by Budget)
               </h2>
               <p className="text-xs text-slate-400">
-                Masukkan target anggaran & kebutuhan — algoritma kami menyusun kombinasi optimal &
-                100% kompatibel.
+                Geser target anggaran &amp; pilih kebutuhan — lihat estimasi FPS dan kombinasi
+                kompatibel secara instan.
               </p>
             </div>
           </div>
@@ -130,7 +146,7 @@ export function AutoBuildModal({
             type="button"
             id="autobuild-modal-close"
             onClick={onClose}
-            className="rounded-lg p-2 text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+            className="rounded-xl p-2 text-slate-400 hover:bg-white/[0.06] hover:text-slate-100 cursor-pointer"
           >
             <X className="h-5 w-5" />
           </button>
@@ -263,16 +279,33 @@ export function AutoBuildModal({
 
           {/* Live Generated Build Preview */}
           {result && (
-            <div className="rounded-xl border border-slate-800 bg-slate-950/80 p-4">
-              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-slate-800 pb-3">
+            <div className="rounded-2xl border border-white/[0.08] bg-slate-950/80 p-4">
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between border-b border-white/[0.06] pb-3">
                 <div>
                   <span className="text-[11px] font-semibold uppercase tracking-wider text-emerald-400 flex items-center gap-1.5">
                     <CheckCircle2 className="h-3.5 w-3.5" />
                     Hasil Optimasi Tervalidasi Kompatibel
                   </span>
-                  <h4 className="text-base font-bold text-slate-100 mt-0.5">
+                  <h4 className="font-display text-base font-bold text-slate-100 mt-0.5">
                     {result.title}
                   </h4>
+                  {(previewRating?.overallScore || previewFps.length > 0) && (
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      {previewRating && previewRating.overallScore > 0 && (
+                        <span className="rounded-md border border-sky-400/25 bg-sky-500/12 px-2 py-0.5 font-mono text-[10px] font-bold text-sky-300">
+                          Skor Rig {previewRating.overallScore}/100
+                        </span>
+                      )}
+                      {previewFps.map((g) => (
+                        <span
+                          key={g.id}
+                          className="rounded-md border border-emerald-400/20 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-300"
+                        >
+                          {g.title} ~{g.fps} FPS ({previewResolution.replace(' Gaming', '')})
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
                 <div className="text-left sm:text-right">
                   <div className="text-[11px] text-slate-400">Total Estimasi Rakitan</div>

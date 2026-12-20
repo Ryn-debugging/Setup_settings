@@ -132,12 +132,12 @@ export function CatalogExplorer({ initialCatalog }: CatalogExplorerProps) {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-sky-400">
+          <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.16em] text-sky-400">
             <Cpu className="h-3.5 w-3.5" />
             <span>Database Perangkat Keras Indonesia</span>
           </div>
-          <h1 className="mt-1 text-2xl font-extrabold tracking-tight text-slate-100 sm:text-3xl">
-            Katalog & Spesifikasi Komponen PC
+          <h1 className="font-display mt-1 text-2xl font-bold tracking-tight text-slate-100 sm:text-3xl">
+            Katalog &amp; Spesifikasi Komponen PC
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-400">
             Jelajahi {initialCatalog.length} komponen dengan filter teknis (Socket, DDR, Dimensi
@@ -147,7 +147,7 @@ export function CatalogExplorer({ initialCatalog }: CatalogExplorerProps) {
 
         <Link
           href="/builder"
-          className="inline-flex items-center gap-2 rounded-lg bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400 transition-colors"
+          className="inline-flex items-center gap-2 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-sky-400 transition-colors"
         >
           <span>Ke Workspace Simulasi</span>
           <ArrowRight className="h-4 w-4" />
@@ -155,17 +155,17 @@ export function CatalogExplorer({ initialCatalog }: CatalogExplorerProps) {
       </div>
 
       {/* Category Pills */}
-      <div className="flex flex-wrap gap-2 border-b border-slate-800 pb-4">
+      <div className="flex flex-wrap gap-2 border-b border-white/[0.06] pb-4">
         <button
           type="button"
           onClick={() => {
             setSelectedCategory('ALL');
             setSelectedBrand('ALL');
           }}
-          className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+          className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
             selectedCategory === 'ALL'
               ? 'bg-sky-500 text-slate-950 font-bold'
-              : 'border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
+              : 'border border-white/[0.08] bg-white/[0.02] text-slate-300 hover:bg-white/[0.06]'
           }`}
         >
           Semua Kategori ({initialCatalog.length})
@@ -182,10 +182,10 @@ export function CatalogExplorer({ initialCatalog }: CatalogExplorerProps) {
                 setSelectedCategory(cat);
                 setSelectedBrand('ALL');
               }}
-              className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                 active
                   ? 'bg-sky-500 text-slate-950 font-bold'
-                  : 'border border-slate-800 bg-slate-900 text-slate-300 hover:bg-slate-800'
+                  : 'border border-white/[0.08] bg-white/[0.02] text-slate-300 hover:bg-white/[0.06]'
               }`}
             >
               {CATEGORY_METADATA[cat].shortLabel} ({count})
@@ -195,7 +195,7 @@ export function CatalogExplorer({ initialCatalog }: CatalogExplorerProps) {
       </div>
 
       {/* Technical Filter Panel */}
-      <div className="rounded-xl border border-slate-800 bg-[#0F1623] p-4 space-y-4">
+      <div className="surface-card rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="grid grid-cols-1 gap-3 md:grid-cols-12">
           {/* Search Input */}
           <div className="relative md:col-span-5">
